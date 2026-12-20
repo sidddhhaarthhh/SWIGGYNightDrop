@@ -584,14 +584,16 @@ export function LoginPage() {
                     <button
                       key={p.id}
                       type="button"
+                      title={`${p.email} (${p.restaurantId})`}
                       onClick={() => {
                         setPartnerId(p.email);
                         setPartnerPw(p.password);
                         setPartnerError('');
+                        setForgotMsg('');
                       }}
-                      className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 hover:border-[#FC8019]"
+                      className="min-h-[36px] rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700 hover:border-[#FC8019]"
                     >
-                      {p.name.split(' ')[0]}
+                      {p.name}
                     </button>
                   ))}
                 </div>

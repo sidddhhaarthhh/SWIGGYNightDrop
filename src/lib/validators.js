@@ -18,6 +18,57 @@ export function isChecklistComplete(checklist) {
   );
 }
 
+export function getTonightCutoffMs(nowMs) {
+  const d = new Date(nowMs);
+  if (d.getHours() >= 6) {
+    d.setDate(d.getDate() + 1);
+  }
+  d.setHours(1, 0, 0, 0);
+  return d.getTime();
+}
+
+// Pure eligibility evaluator: derives status from owner checklist + NightClock.
+// The owner's 4-point declaration is always required; the app validates and blocks on failures.
+export function computeEligibility(item, checklist, nowMs) {
+  const reasons = [];
+  const cl = checklist || item?.checklist || {};
+
+  if (item?.useByDate) {
+    const timePart = item.useByTime || '23:59:59';
+    const useByMs = new Date(`${item.useByDate}T${timePart}`).getTime();
+    if (!Number.isNaN(useByMs)) {
+      const cutoffMs = getTonightCutoffMs(nowMs);
+      if (useByMs < nowMs) {
+        reasons.push('Use-by date already passed');
+      } else if (useByMs < cutoffMs) {
+        reasons.push("Use-by too close (expires before tonight's 1:00 AM cutoff)");
+      }
+    }
+  }
+
+  if (item?.storageMismatch || !cl.storedCorrectly) {
+    reasons.push(
+      item?.storageMismatch
+        ? `Storage mismatch (${item.storageType || 'unsafe storage'})`
+        : 'Not confirmed as stored correctly'
+    );
+  }
+  if (!cl.withinUseBy && !reasons.some((r) => r.includes('Use-by'))) {
+    reasons.push('Not confirmed within use-by date');
+  }
+  if (!cl.notPreviouslyServed) {
+    reasons.push('Previously served or returned — cannot be used');
+  }
+  if (!cl.withinPermittedPeriod) {
+    reasons.push('Held beyond permitted period');
+  }
+
+  return {
+    eligible: reasons.length === 0,
+    reasons,
+  };
+}
+
 export function isWithinNightDropWindow(clockState) {
   return clockState?.phase === 'live' || clockState?.phase === 'late_drop';
 }
@@ -74,9 +125,17 @@ export function validatePublishNightBox({
   if (!selectedIngredients.length) {
     reasons.push('Select at least one eligible ingredient from inventory.');
   }
-  const ineligible = selectedIngredients.filter((item) => !item.eligibleForNightDrop);
-  if (ineligible.length > 0) {
-    reasons.push('Only owner-declared eligible ingredients can be used.');
+  const failedIngredients = selectedIngredients
+    .map((item) => ({
+      item,
+      evalResult: computeEligibility(item, item.checklist, nowMs),
+    }))
+    .filter((entry) => !entry.evalResult.eligible);
+
+  if (failedIngredients.length > 0) {
+    for (const { item, evalResult } of failedIngredients) {
+      reasons.push(`${item.name}: ${evalResult.reasons.join('; ')}`);
+    }
   }
 
   const portions = Number(draft.totalPortions);

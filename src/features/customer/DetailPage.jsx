@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useAppStore } from '../../store/AppStoreContext.jsx';
 import { VegBadge } from '../../components/VegBadge.jsx';
+import { FoodImage } from '../../components/FoodImage.jsx';
 import { calculateSavings } from '../../lib/pricing.js';
 import { canOrderListing } from '../../lib/validators.js';
 import { EmptyState } from '../../components/EmptyState.jsx';
@@ -49,6 +50,9 @@ export function DetailPage() {
   );
 
   const existingInCart = state.cart.items.find((i) => i.listingId === listing.id)?.qty || 0;
+  const maxPerCustomer = state.config?.maxPerCustomer ?? 2;
+  const atCap = existingInCart >= maxPerCustomer;
+
   const check = canOrderListing({
     listing,
     qty: existingInCart + 1,
@@ -56,6 +60,17 @@ export function DetailPage() {
     config: state.config,
     restaurant,
   });
+
+  // Check if item itself is available (ignoring the per-customer cap)
+  const itemAvailable = canOrderListing({
+    listing,
+    qty: 1,
+    clockState: clock,
+    config: state.config,
+    restaurant,
+  });
+
+  const [capError, setCapError] = useState('');
 
   const otherDishes = state.listings.filter(
     (l) =>
@@ -65,10 +80,15 @@ export function DetailPage() {
   );
 
   const handleAddToCart = () => {
+    if (atCap) {
+      setCapError(`Maximum ${maxPerCustomer} portions per meal allowed.`);
+      return;
+    }
     if (!check.ok) {
       setFeedback(check.reason);
       return;
     }
+    setCapError('');
     const nextItems = existingInCart
       ? state.cart.items.map((i) =>
           i.listingId === listing.id ? { ...i, qty: i.qty + 1 } : i
@@ -91,16 +111,17 @@ export function DetailPage() {
   return (
     <div className="pb-6">
       <div className="relative h-52 bg-zinc-900">
-        <img
+        <FoodImage
           src={listing.image}
-          alt={listing.name}
+          dishName={listing.name}
+          alt={`${listing.name} with ${listing.ingredients?.join(', ') || 'fresh ingredients'}`}
           className="h-full w-full object-cover"
         />
         <button
           type="button"
           onClick={() => navigate(-1)}
           aria-label="Go back"
-          className="absolute left-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-zinc-900 shadow"
+          className="absolute left-3 top-3 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-white/95 text-zinc-900 shadow"
         >
           <ArrowLeft className="h-4 w-4" />
         </button>
@@ -134,7 +155,7 @@ export function DetailPage() {
               <span className="font-display text-2xl font-extrabold text-[#1B1B1F]">
                 ₹{listing.nightDropPrice}
               </span>
-              <span className="text-sm text-zinc-400 line-through">
+              <span className="text-sm font-medium text-zinc-600 line-through">
                 ₹{listing.referencePrice}
               </span>
             </div>
@@ -167,28 +188,49 @@ export function DetailPage() {
           )}
 
           <div className="mt-4">
-            {check.ok ? (
-              <button
-                type="button"
-                onClick={handleAddToCart}
-                className="w-full rounded-xl bg-[#FC8019] py-3 text-sm font-bold text-white transition hover:bg-[#E66E0D]"
-              >
-                Add to Cart · ₹{listing.nightDropPrice}
-                {existingInCart > 0 ? ` (${existingInCart} in cart)` : ''}
-              </button>
+            {itemAvailable.ok ? (
+              <div className="space-y-2">
+                {atCap && (
+                  <div className="rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-center text-xs font-medium text-zinc-700">
+                    Limit reached: {maxPerCustomer} portions per meal in your cart.
+                  </div>
+                )}
+                {capError && (
+                  <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-center text-xs font-bold text-red-700">
+                    {capError}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={handleAddToCart}
+                  className={`min-h-[44px] w-full rounded-xl py-3 text-sm font-bold text-white transition ${
+                    atCap
+                      ? 'bg-zinc-700 hover:bg-zinc-800'
+                      : 'bg-[#FC8019] hover:bg-[#E66E0D]'
+                  }`}
+                >
+                  {atCap
+                    ? `Max ${maxPerCustomer} in Cart · View or Checkout`
+                    : `Add to Cart · ₹${listing.nightDropPrice}${
+                        existingInCart > 0 ? ` (${existingInCart} in cart)` : ''
+                      }`}
+                </button>
+              </div>
             ) : (
               <div className="space-y-2">
                 <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-center text-xs font-bold text-red-700">
                   {check.reason}
                 </div>
-                <button
-                  type="button"
-                  onClick={handleRemind}
-                  className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-zinc-300 bg-white py-2.5 text-xs font-bold text-zinc-800 hover:bg-zinc-50"
-                >
-                  <Bell className="h-3.5 w-3.5 text-[#FC8019]" />
-                  Remind me for next drop
-                </button>
+                {(!clock.isLive || listing.remainingPortions <= 0 || listing.status === 'paused') && (
+                  <button
+                    type="button"
+                    onClick={handleRemind}
+                    className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-zinc-300 bg-white py-2.5 text-xs font-bold text-zinc-800 hover:bg-zinc-50"
+                  >
+                    <Bell className="h-3.5 w-3.5 text-[#FC8019]" />
+                    Remind me for next drop
+                  </button>
+                )}
               </div>
             )}
           </div>

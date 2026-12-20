@@ -8,10 +8,12 @@ import {
   validatePhone,
   validateOtp,
   isChecklistComplete,
+  computeEligibility,
   canOrderListing,
 } from './validators.js';
 import { calculateOrderContribution } from './contribution.js';
-import { calculateWasteAvoidedKg } from './wasteAvoided.js';
+import { calculateTotalWasteAvoidedKg, calculateWasteAvoidedKg } from './wasteAvoided.js';
+import { selectActiveListings } from './selectors.js';
 import { orderRepo } from '../services/orderRepo.js';
 
 describe('pricing rules', () => {
@@ -173,5 +175,82 @@ describe('contribution and waste avoided', () => {
     await expect(
       orderRepo.placeOrder(state, dispatch, { ...payload, customerId: 'cust-2' }, clock)
     ).rejects.toThrow(/Sold out/);
+  });
+});
+
+describe('computeEligibility', () => {
+  const nowMs = new Date('2026-12-20T22:00:00').getTime();
+  const validChecklist = {
+    storedCorrectly: true,
+    withinUseBy: true,
+    notPreviouslyServed: true,
+    withinPermittedPeriod: true,
+  };
+
+  it('marks item eligible when all checks and use-by pass', () => {
+    const res = computeEligibility(
+      { useByDate: '2026-12-22' },
+      validChecklist,
+      nowMs
+    );
+    expect(res.eligible).toBe(true);
+    expect(res.reasons).toEqual([]);
+  });
+
+  it('blocks when use-by date has already passed', () => {
+    const res = computeEligibility(
+      { useByDate: '2026-12-19' },
+      validChecklist,
+      nowMs
+    );
+    expect(res.eligible).toBe(false);
+    expect(res.reasons[0]).toMatch(/already passed/i);
+  });
+
+  it('blocks with Use-by too close when use-by is before tonight 1 AM cutoff', () => {
+    const res = computeEligibility(
+      { useByDate: '2026-12-20', useByTime: '23:45' },
+      validChecklist,
+      nowMs
+    );
+    expect(res.eligible).toBe(false);
+    expect(res.reasons[0]).toMatch(/Use-by too close/i);
+  });
+
+  it('blocks when a checklist box is unticked', () => {
+    const res = computeEligibility(
+      { useByDate: '2026-12-22' },
+      { ...validChecklist, withinPermittedPeriod: false },
+      nowMs
+    );
+    expect(res.eligible).toBe(false);
+    expect(res.reasons[0]).toMatch(/permitted period/i);
+  });
+
+  it('blocks when notPreviouslyServed is false', () => {
+    const res = computeEligibility(
+      { useByDate: '2026-12-22' },
+      { ...validChecklist, notPreviouslyServed: false },
+      nowMs
+    );
+    expect(res.eligible).toBe(false);
+    expect(res.reasons[0]).toMatch(/Previously served/i);
+  });
+});
+
+describe('selectActiveListings', () => {
+  it('excludes paused, sold out, withdrawn, and killed-restaurant listings', () => {
+    const restaurants = [
+      { id: 'r1', isPaused: false },
+      { id: 'r2', isPaused: true },
+    ];
+    const listings = [
+      { id: 'l1', restaurantId: 'r1', status: 'active', remainingPortions: 3 },
+      { id: 'l2', restaurantId: 'r1', status: 'paused', remainingPortions: 3 },
+      { id: 'l3', restaurantId: 'r1', status: 'active', remainingPortions: 0 },
+      { id: 'l4', restaurantId: 'r1', status: 'withdrawn', remainingPortions: 2 },
+      { id: 'l5', restaurantId: 'r2', status: 'active', remainingPortions: 5 },
+    ];
+    expect(selectActiveListings(listings, restaurants).map((l) => l.id)).toEqual(['l1']);
   });
 });

@@ -6,12 +6,14 @@ import { listingRepo } from '../../services/listingRepo.js';
 import { StatusPill } from '../../components/StatusPill.jsx';
 import { VegBadge } from '../../components/VegBadge.jsx';
 import { EmptyState } from '../../components/EmptyState.jsx';
+import { selectActiveListings } from '../../lib/selectors.js';
 
 export function ListingsPage() {
   const { state, dispatch } = useAppStore();
   const { restaurant } = useOutletContext();
 
   const myListings = state.listings.filter((l) => l.restaurantId === restaurant?.id);
+  const myActiveCount = selectActiveListings(myListings, state.restaurants).length;
 
   const handleStatus = (listingId, nextStatus) => {
     listingRepo.updateListingStatus(state, dispatch, listingId, nextStatus);
@@ -22,8 +24,8 @@ export function ListingsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="font-display text-xl font-extrabold">Your Night Boxes</h2>
-          <p className="text-xs text-zinc-500">
-            Live stock updates automatically as customers order.
+          <p className="text-xs text-zinc-600">
+            {myActiveCount} active · Live stock updates automatically as customers order.
           </p>
         </div>
         <Link

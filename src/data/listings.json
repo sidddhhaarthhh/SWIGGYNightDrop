@@ -24,7 +24,7 @@
     "rating": 4.5,
     "ratingCount": 42,
     "discountFunding": "restaurant",
-    "image": "/food/rice-bowl.svg"
+    "image": "/food/paneer-makhani-rice-bowl.svg"
   },
   {
     "id": "list-2",
@@ -51,7 +51,7 @@
     "rating": 4.6,
     "ratingCount": 38,
     "discountFunding": "restaurant",
-    "image": "/food/rice-bowl.svg"
+    "image": "/food/chicken-tikka-masala-bowl.svg"
   },
   {
     "id": "list-3",
@@ -78,7 +78,7 @@
     "rating": 4.3,
     "ratingCount": 29,
     "discountFunding": "split",
-    "image": "/food/wok-bowl.svg"
+    "image": "/food/crispy-veg-wok-bowl.svg"
   },
   {
     "id": "list-4",
@@ -105,7 +105,7 @@
     "rating": 4.2,
     "ratingCount": 24,
     "discountFunding": "restaurant",
-    "image": "/food/rolls.svg"
+    "image": "/food/dragon-veg-spring-rolls.svg"
   },
   {
     "id": "list-5",
@@ -132,7 +132,7 @@
     "rating": 4.5,
     "ratingCount": 31,
     "discountFunding": "restaurant",
-    "image": "/food/pasta.svg"
+    "image": "/food/arrabbiata-penne-box.svg"
   },
   {
     "id": "list-6",
@@ -159,7 +159,7 @@
     "rating": 4.6,
     "ratingCount": 45,
     "discountFunding": "restaurant",
-    "image": "/food/wrap.svg"
+    "image": "/food/herb-grilled-chicken-wrap.svg"
   },
   {
     "id": "list-7",
@@ -186,7 +186,7 @@
     "rating": 4.1,
     "ratingCount": 27,
     "discountFunding": "restaurant",
-    "image": "/food/rolls.svg"
+    "image": "/food/chicken-seekh-roomali-roll.svg"
   },
   {
     "id": "list-8",
@@ -213,7 +213,7 @@
     "rating": 4.0,
     "ratingCount": 19,
     "discountFunding": "restaurant",
-    "image": "/food/rolls.svg"
+    "image": "/food/spiced-paneer-bhurji-roll.svg"
   },
   {
     "id": "list-9",
@@ -240,7 +240,7 @@
     "rating": 4.7,
     "ratingCount": 52,
     "discountFunding": "restaurant",
-    "image": "/food/rice-bowl.svg"
+    "image": "/food/quinoa-chickpea-power-bowl.svg"
   },
   {
     "id": "list-10",
@@ -267,7 +267,7 @@
     "rating": 4.6,
     "ratingCount": 33,
     "discountFunding": "swiggy",
-    "image": "/food/wrap.svg"
+    "image": "/food/hummus-tofu-lavash-wrap.svg"
   },
   {
     "id": "list-11",
@@ -294,7 +294,7 @@
     "rating": 3.9,
     "ratingCount": 22,
     "discountFunding": "restaurant",
-    "image": "/food/snacks.svg"
+    "image": "/food/loaded-samosa-chaat-box.svg"
   },
   {
     "id": "list-12",
@@ -321,7 +321,7 @@
     "rating": 4.1,
     "ratingCount": 26,
     "discountFunding": "restaurant",
-    "image": "/food/snacks.svg"
+    "image": "/food/masala-egg-bun-omelette.svg"
   },
   {
     "id": "list-13",
@@ -348,7 +348,7 @@
     "rating": 4.2,
     "ratingCount": 18,
     "discountFunding": "restaurant",
-    "image": "/food/dessert.svg"
+    "image": "/food/warm-gulab-jamun-cup.svg"
   },
   {
     "id": "list-14",
@@ -375,7 +375,7 @@
     "rating": 4.4,
     "ratingCount": 36,
     "discountFunding": "restaurant",
-    "image": "/food/rice-bowl.svg"
+    "image": "/food/pepper-chicken-ghee-rice-box.svg"
   },
   {
     "id": "list-15",
@@ -402,7 +402,7 @@
     "rating": 4.3,
     "ratingCount": 21,
     "discountFunding": "restaurant",
-    "image": "/food/wrap.svg"
+    "image": "/food/malabar-parotta-roast-veg-box.svg"
   },
   {
     "id": "list-16",
@@ -429,6 +429,6 @@
     "rating": 4.8,
     "ratingCount": 64,
     "discountFunding": "restaurant",
-    "image": "/food/dessert.svg"
+    "image": "/food/dark-chocolate-truffle-jar.svg"
   }
 ]

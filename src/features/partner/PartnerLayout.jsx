@@ -13,6 +13,7 @@ import {
 import { useAppStore } from '../../store/AppStoreContext.jsx';
 import { clearSession, getSession } from '../../auth/session.js';
 import { SimulatedBadge } from '../../components/SimulatedBadge.jsx';
+import { GuardBanner } from '../../components/GuardBanner.jsx';
 
 const NAV = [
   { to: '/partner', label: 'Overview', icon: LayoutDashboard, exact: true },
@@ -131,11 +132,7 @@ export function PartnerLayout() {
           })}
         </div>
 
-        {guardMessage && (
-          <div className="mx-6 mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800">
-            {guardMessage}
-          </div>
-        )}
+        <GuardBanner message={guardMessage} className="mx-6 mt-4" />
 
         <main className="flex-1 p-6">
           <Outlet context={{ restaurant }} />

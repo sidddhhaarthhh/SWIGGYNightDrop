@@ -120,19 +120,19 @@ export function CartPage() {
                     type="button"
                     onClick={() => updateQty(listingId, -1)}
                     aria-label="Decrease quantity"
-                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-zinc-200 text-zinc-700 hover:bg-zinc-50"
+                    className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-zinc-200 text-zinc-700 hover:bg-zinc-50"
                   >
-                    {qty === 1 ? <Trash2 className="h-3.5 w-3.5 text-red-500" /> : <Minus className="h-3.5 w-3.5" />}
+                    {qty === 1 ? <Trash2 className="h-4 w-4 text-red-600" /> : <Minus className="h-4 w-4" />}
                   </button>
-                  <span className="w-5 text-center text-xs font-bold">{qty}</span>
+                  <span className="w-6 text-center text-xs font-bold">{qty}</span>
                   <button
                     type="button"
                     disabled={qty >= maxCap}
                     onClick={() => updateQty(listingId, 1)}
                     aria-label="Increase quantity"
-                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-zinc-200 text-zinc-700 hover:bg-zinc-50 disabled:opacity-40"
+                    className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-zinc-200 text-zinc-700 hover:bg-zinc-50 disabled:opacity-40"
                   >
-                    <Plus className="h-3.5 w-3.5" />
+                    <Plus className="h-4 w-4" />
                   </button>
                 </div>
               </div>

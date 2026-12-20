@@ -4,6 +4,7 @@ import { Bell, BellRing, Clock, ShieldCheck, Sparkles, Utensils } from 'lucide-r
 import { useAppStore } from '../../store/AppStoreContext.jsx';
 import { ListingCard } from '../../components/ListingCard.jsx';
 import { EmptyState } from '../../components/EmptyState.jsx';
+import { selectActiveListings } from '../../lib/selectors.js';
 
 export function HomePage() {
   const { state, dispatch, clock } = useAppStore();
@@ -11,6 +12,7 @@ export function HomePage() {
 
   const restaurantMap = new Map(state.restaurants.map((r) => [r.id, r]));
   const visibleListings = state.listings.filter((l) => l.status !== 'withdrawn');
+  const activeListings = selectActiveListings(state.listings, state.restaurants);
   const activeRestCount = state.restaurants.filter((r) => !r.isPaused).length;
 
   const toggleReminder = () => {
@@ -222,8 +224,8 @@ export function HomePage() {
           <h2 className="font-display text-base font-extrabold text-[#1B1B1F]">
             {clock.isLive ? "Tonight's Night Boxes" : 'Preview Tonight’s Menu'}
           </h2>
-          <span className="text-xs text-zinc-500">
-            {visibleListings.length} boxes
+          <span className="text-xs font-medium text-zinc-600">
+            {activeListings.length} active · {visibleListings.length} listed
           </span>
         </div>
 

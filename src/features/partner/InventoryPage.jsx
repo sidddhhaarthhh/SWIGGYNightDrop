@@ -3,6 +3,7 @@ import { useOutletContext } from 'react-router-dom';
 import { CheckCircle2, ShieldAlert, X } from 'lucide-react';
 import { useAppStore } from '../../store/AppStoreContext.jsx';
 import { inventoryRepo } from '../../services/inventoryRepo.js';
+import { computeEligibility } from '../../lib/validators.js';
 import { StatusPill } from '../../components/StatusPill.jsx';
 import { EmptyState } from '../../components/EmptyState.jsx';
 
@@ -14,7 +15,7 @@ const CHECKLIST_LABELS = [
 ];
 
 export function InventoryPage() {
-  const { state, dispatch } = useAppStore();
+  const { state, dispatch, clock } = useAppStore();
   const { restaurant } = useOutletContext();
   const [editingItem, setEditingItem] = useState(null);
   const [draftChecklist, setDraftChecklist] = useState({});
@@ -26,9 +27,31 @@ export function InventoryPage() {
     setDraftChecklist({ ...item.checklist });
   };
 
+  const handleToggle = (item, currentlyEligible) => {
+    if (!currentlyEligible) {
+      // Turning on opens the owner 4-point safety checklist
+      openChecklist(item);
+    } else {
+      // Turning off marks owner declaration incomplete
+      inventoryRepo.updateEligibility(
+        state,
+        dispatch,
+        item.id,
+        { ...item.checklist, withinPermittedPeriod: false },
+        clock.nowMs
+      );
+    }
+  };
+
   const handleSave = async () => {
     if (!editingItem) return;
-    await inventoryRepo.updateEligibility(state, dispatch, editingItem.id, draftChecklist);
+    await inventoryRepo.updateEligibility(
+      state,
+      dispatch,
+      editingItem.id,
+      draftChecklist,
+      clock.nowMs
+    );
     setEditingItem(null);
   };
 
@@ -36,8 +59,8 @@ export function InventoryPage() {
     <div className="space-y-4">
       <div>
         <h2 className="font-display text-xl font-extrabold">Kitchen Inventory</h2>
-        <p className="text-xs text-zinc-500">
-          Only ingredients you declare safe via the 4-point checklist can be used in a Night Box.
+        <p className="text-xs text-zinc-600">
+          Only ingredients you declare safe via the 4-point checklist (and valid past tonight&apos;s 1:00 AM cutoff) can be used in a Night Box.
         </p>
       </div>
 
@@ -46,50 +69,82 @@ export function InventoryPage() {
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-zinc-200 bg-white">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-zinc-200 bg-zinc-50 text-[11px] uppercase tracking-wider text-zinc-500">
+            <thead className="border-b border-zinc-200 bg-zinc-50 text-[11px] uppercase tracking-wider text-zinc-600">
               <tr>
                 <th className="px-4 py-3">Ingredient</th>
                 <th className="px-4 py-3">Qty</th>
                 <th className="px-4 py-3">Unit Cost</th>
                 <th className="px-4 py-3">Storage</th>
-                <th className="px-4 py-3">Received</th>
                 <th className="px-4 py-3">Use-by</th>
-                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3">Status &amp; Reason</th>
                 <th className="px-4 py-3 text-right">Eligible for Night Drop</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
-              {items.map((item) => (
-                <tr key={item.id} className="hover:bg-zinc-50/60">
-                  <td className="px-4 py-3 font-semibold text-[#1B1B1F]">{item.name}</td>
-                  <td className="px-4 py-3">
-                    {item.quantity} {item.unit}
-                  </td>
-                  <td className="px-4 py-3">₹{item.unitCost}</td>
-                  <td className="px-4 py-3">{item.storageType}</td>
-                  <td className="px-4 py-3">{item.receivedDate}</td>
-                  <td className="px-4 py-3">{item.useByDate}</td>
-                  <td className="px-4 py-3">
-                    <StatusPill
-                      status={item.eligibleForNightDrop ? 'active' : 'sold_out'}
-                      label={item.eligibleForNightDrop ? 'Eligible' : 'Not eligible'}
-                    />
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <button
-                      type="button"
-                      onClick={() => openChecklist(item)}
-                      className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                        item.eligibleForNightDrop
-                          ? 'border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
-                          : 'bg-[#FC8019] text-white hover:bg-[#E66E0D]'
-                      }`}
-                    >
-                      {item.eligibleForNightDrop ? 'Declared Safe ✓' : 'Run Checklist'}
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {items.map((item) => {
+                const { eligible, reasons } = computeEligibility(
+                  item,
+                  item.checklist,
+                  clock.nowMs
+                );
+                return (
+                  <tr key={item.id} className="hover:bg-zinc-50/60">
+                    <td className="px-4 py-3 font-semibold text-[#1B1B1F]">
+                      <div>{item.name}</div>
+                      <div className="text-[11px] font-normal text-zinc-500">
+                        Rec: {item.receivedDate}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      {item.quantity} {item.unit}
+                    </td>
+                    <td className="px-4 py-3">₹{item.unitCost}</td>
+                    <td className="px-4 py-3">{item.storageType}</td>
+                    <td className="px-4 py-3">
+                      {item.useByDate}
+                      {item.useByTime ? ` ${item.useByTime}` : ''}
+                    </td>
+                    <td className="px-4 py-3">
+                      <StatusPill
+                        status={eligible ? 'active' : 'sold_out'}
+                        label={eligible ? 'Eligible' : 'Not eligible'}
+                      />
+                      {!eligible && reasons.length > 0 && (
+                        <div className="mt-1 text-[11px] font-medium text-red-700">
+                          {reasons.join(' · ')}
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="inline-flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={eligible}
+                          aria-label={`Toggle Eligible for Night Drop for ${item.name}`}
+                          onClick={() => handleToggle(item, eligible)}
+                          className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition ${
+                            eligible ? 'bg-[#1BA672]' : 'bg-zinc-300'
+                          }`}
+                        >
+                          <span
+                            className={`inline-block h-4 w-4 transform rounded-full bg-white transition ${
+                              eligible ? 'translate-x-6' : 'translate-x-1'
+                            }`}
+                          />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openChecklist(item)}
+                          className="rounded-lg border border-zinc-200 px-2.5 py-1 text-[11px] font-semibold text-zinc-700 hover:bg-zinc-50"
+                        >
+                          Checklist
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -103,12 +158,13 @@ export function InventoryPage() {
                 <h3 className="font-display text-base font-extrabold">
                   Owner Safety Declaration
                 </h3>
-                <p className="text-xs text-zinc-500">{editingItem.name}</p>
+                <p className="text-xs text-zinc-600">{editingItem.name}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setEditingItem(null)}
-                className="text-zinc-400 hover:text-zinc-700"
+                aria-label="Close checklist"
+                className="text-zinc-500 hover:text-zinc-800"
               >
                 <X className="h-4 w-4" />
               </button>

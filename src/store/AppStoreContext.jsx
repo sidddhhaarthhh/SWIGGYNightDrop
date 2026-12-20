@@ -44,12 +44,47 @@ export function buildInitialState() {
   };
 }
 
+function migrateInventory(savedInventory = []) {
+  const seedMap = new Map(inventorySeed.map((s) => [s.id, s]));
+  return savedInventory.map((item) => {
+    const seed = seedMap.get(item.id);
+    if (!seed) return item;
+    return {
+      ...seed,
+      ...item,
+      checklist: { ...seed.checklist, ...(item.checklist || {}) },
+    };
+  });
+}
+
+function migrateImages(savedList = [], seedList = []) {
+  const seedMap = new Map(seedList.map((s) => [s.id, s]));
+  return savedList.map((item) => {
+    const seed = seedMap.get(item.id);
+    if (!seed) return item;
+    return { ...item, image: seed.image };
+  });
+}
+
 function loadPersistedState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return buildInitialState();
     const parsed = JSON.parse(raw);
-    return { ...buildInitialState(), ...parsed };
+    const base = buildInitialState();
+    return {
+      ...base,
+      ...parsed,
+      inventory: Array.isArray(parsed.inventory)
+        ? migrateInventory(parsed.inventory)
+        : base.inventory,
+      dishes: Array.isArray(parsed.dishes)
+        ? migrateImages(parsed.dishes, dishesSeed)
+        : base.dishes,
+      listings: Array.isArray(parsed.listings)
+        ? migrateImages(parsed.listings, listingsSeed)
+        : base.listings,
+    };
   } catch {
     return buildInitialState();
   }

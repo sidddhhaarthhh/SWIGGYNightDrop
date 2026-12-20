@@ -104,7 +104,7 @@ export function BrowsePage() {
         <button
           type="button"
           onClick={() => setVegFilter(vegFilter === 'veg' ? 'all' : 'veg')}
-          className={`shrink-0 rounded-full border px-3 py-1.5 font-semibold ${
+          className={`min-h-[44px] shrink-0 rounded-full border px-3.5 py-2 font-semibold ${
             vegFilter === 'veg'
               ? 'border-[#1BA672] bg-emerald-50 text-[#1BA672]'
               : 'border-zinc-200 bg-white text-zinc-700'
@@ -115,7 +115,7 @@ export function BrowsePage() {
         <button
           type="button"
           onClick={() => setVegFilter(vegFilter === 'nonveg' ? 'all' : 'nonveg')}
-          className={`shrink-0 rounded-full border px-3 py-1.5 font-semibold ${
+          className={`min-h-[44px] shrink-0 rounded-full border px-3.5 py-2 font-semibold ${
             vegFilter === 'nonveg'
               ? 'border-[#E43B4F] bg-rose-50 text-[#E43B4F]'
               : 'border-zinc-200 bg-white text-zinc-700'
@@ -126,7 +126,7 @@ export function BrowsePage() {
         <button
           type="button"
           onClick={() => setUnder150(!under150)}
-          className={`shrink-0 rounded-full border px-3 py-1.5 font-semibold ${
+          className={`min-h-[44px] shrink-0 rounded-full border px-3.5 py-2 font-semibold ${
             under150
               ? 'border-[#FC8019] bg-orange-50 text-[#FC8019]'
               : 'border-zinc-200 bg-white text-zinc-700'
@@ -137,7 +137,7 @@ export function BrowsePage() {
         <button
           type="button"
           onClick={() => setNearest(!nearest)}
-          className={`shrink-0 rounded-full border px-3 py-1.5 font-semibold ${
+          className={`min-h-[44px] shrink-0 rounded-full border px-3.5 py-2 font-semibold ${
             nearest
               ? 'border-[#FC8019] bg-orange-50 text-[#FC8019]'
               : 'border-zinc-200 bg-white text-zinc-700'
@@ -148,7 +148,7 @@ export function BrowsePage() {
         <button
           type="button"
           onClick={() => setRating4Plus(!rating4Plus)}
-          className={`shrink-0 rounded-full border px-3 py-1.5 font-semibold ${
+          className={`min-h-[44px] shrink-0 rounded-full border px-3.5 py-2 font-semibold ${
             rating4Plus
               ? 'border-[#FC8019] bg-orange-50 text-[#FC8019]'
               : 'border-zinc-200 bg-white text-zinc-700'

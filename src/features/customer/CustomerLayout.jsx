@@ -12,6 +12,7 @@ import {
 import { useAppStore } from '../../store/AppStoreContext.jsx';
 import { formatCountdown } from '../../clock/NightClock.js';
 import { SimulatedBadge } from '../../components/SimulatedBadge.jsx';
+import { GuardBanner } from '../../components/GuardBanner.jsx';
 
 const LOCATIONS = [
   'Hostel Block A, Campus',
@@ -143,7 +144,7 @@ export function CustomerLayout() {
                 type="button"
                 onClick={() => navigate('/app/account')}
                 aria-label="Account"
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-zinc-100 text-zinc-700 hover:bg-orange-50 hover:text-[#FC8019]"
+                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-zinc-100 text-zinc-700 hover:bg-orange-50 hover:text-[#FC8019]"
               >
                 <User className="h-4 w-4" />
               </button>
@@ -151,11 +152,7 @@ export function CustomerLayout() {
           </div>
         </header>
 
-        {guardMessage && (
-          <div className="mx-4 mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-            {guardMessage}
-          </div>
-        )}
+        <GuardBanner message={guardMessage} className="mx-4 mt-3" />
 
         {/* Main content */}
         <main className="flex-1 pb-32">
@@ -196,8 +193,8 @@ export function CustomerLayout() {
               <Link
                 key={item.to}
                 to={item.to}
-                className={`relative flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold ${
-                  active ? 'text-[#FC8019]' : 'text-zinc-500 hover:text-zinc-800'
+                className={`relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold ${
+                  active ? 'text-[#FC8019]' : 'text-zinc-600 hover:text-zinc-900'
                 }`}
               >
                 <div className="relative">
