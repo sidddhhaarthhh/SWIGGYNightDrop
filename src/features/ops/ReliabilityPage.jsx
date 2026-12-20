@@ -19,9 +19,7 @@ export function ReliabilityPage() {
   const contrib = calculateOrderContribution(state.commercialTerms);
   const sellThrough = summary?.sellThroughPct ?? 0;
   const newOrderShare = 44; // Illustrative pilot share of new/reactivated orders
-  const platformOk =
-    contrib.platformContribution >= 0 &&
-    state.commercialTerms.discountFunding !== 'swiggy';
+  const platformOk = contrib.platformContribution >= 0;
 
   const pilotDecision =
     sellThrough >= 60 && newOrderShare >= 40 && platformOk
@@ -116,7 +114,7 @@ export function ReliabilityPage() {
               New orders: <strong>{newOrderShare}%</strong> (target ≥40%)
             </span>
             <span className="rounded-lg bg-zinc-800 px-3 py-1.5">
-              Platform margin: <strong>₹{contrib.platformContribution}</strong> (target ≥₹0)
+              Platform margin: <strong>₹{contrib.platformContribution}</strong> (target ≥₹0 · {state.commercialTerms.cannibalisationPct}% cannibalisation)
             </span>
           </div>
         </div>

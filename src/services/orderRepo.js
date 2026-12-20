@@ -48,6 +48,7 @@ export const orderRepo = {
       status: 'placed',
       statusTimestamps: { placed: new Date(clockState.nowMs).toISOString() },
       createdAt: new Date(clockState.nowMs).toISOString(),
+      createdAtLocalTime: clockState.timeLabel,
     };
 
     dispatch({
@@ -63,8 +64,12 @@ export const orderRepo = {
   async updateStatus(state, dispatch, orderId, nextStatus, clockState) {
     const nowIso = new Date(clockState.nowMs).toISOString();
     let targetOrder = null;
+    let wasAlreadyCancelledOrRejected = false;
+
     const updatedOrders = state.orders.map((o) => {
       if (o.id !== orderId) return o;
+      wasAlreadyCancelledOrRejected =
+        o.status === 'rejected' || o.status === 'cancelled';
       targetOrder = {
         ...o,
         status: nextStatus,
@@ -73,16 +78,39 @@ export const orderRepo = {
       return targetOrder;
     });
 
+    const isCancelling = nextStatus === 'rejected' || nextStatus === 'cancelled';
     let updatedRestaurants = state.restaurants;
-    if (nextStatus === 'rejected' && targetOrder) {
+    let updatedListings = state.listings;
+
+    if (isCancelling && targetOrder && !wasAlreadyCancelledOrRejected) {
+      // Restore ordered portions and flip sold_out back to active (never override paused/withdrawn)
+      updatedListings = state.listings.map((l) => {
+        const line = targetOrder.lines?.find((item) => item.listingId === l.id);
+        if (!line) return l;
+        const restored = Math.min(l.totalPortions, l.remainingPortions + line.qty);
+        const nextStatusForListing =
+          l.status === 'sold_out' && restored > 0 ? 'active' : l.status;
+        return {
+          ...l,
+          remainingPortions: restored,
+          status: nextStatusForListing,
+        };
+      });
+
       updatedRestaurants = state.restaurants.map((r) =>
-        r.id === targetOrder.restaurantId ? { ...r, strikes: (r.strikes || 0) + 1 } : r
+        r.id === targetOrder.restaurantId
+          ? { ...r, strikes: (r.strikes || 0) + 1 }
+          : r
       );
     }
 
     dispatch({
       type: 'UPDATE_STATE',
-      payload: { orders: updatedOrders, restaurants: updatedRestaurants },
+      payload: {
+        orders: updatedOrders,
+        restaurants: updatedRestaurants,
+        listings: updatedListings,
+      },
     });
     return targetOrder;
   },

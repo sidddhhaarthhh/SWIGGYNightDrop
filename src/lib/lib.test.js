@@ -13,7 +13,9 @@ import {
 } from './validators.js';
 import { calculateOrderContribution } from './contribution.js';
 import { calculateTotalWasteAvoidedKg, calculateWasteAvoidedKg } from './wasteAvoided.js';
-import { selectActiveListings } from './selectors.js';
+import { selectActiveListings, selectParticipatingRestaurants } from './selectors.js';
+import { evaluateGuardrails } from './guardrails.js';
+import { metricsRepo } from '../services/metricsRepo.js';
 import { orderRepo } from '../services/orderRepo.js';
 
 describe('pricing rules', () => {
@@ -252,5 +254,106 @@ describe('selectActiveListings', () => {
       { id: 'l5', restaurantId: 'r2', status: 'active', remainingPortions: 5 },
     ];
     expect(selectActiveListings(listings, restaurants).map((l) => l.id)).toEqual(['l1']);
+    expect(selectParticipatingRestaurants(listings, restaurants).map((r) => r.id)).toEqual(['r1']);
+  });
+
+  it('uses the same platformContribution across Economics and Weekly Decision Card', () => {
+    const terms = {
+      defaultNightDropPrice: 149,
+      defaultReferencePrice: 249,
+      commissionPct: 20,
+      ingredientCost: 70,
+      extraPrepCost: 10,
+      packagingCost: 8,
+      deliveryFee: 25,
+      riderPayout: 45,
+      paymentSupportCost: 5,
+      discountFunding: 'restaurant',
+      cannibalisationPct: 25,
+    };
+    const contrib = calculateOrderContribution(terms);
+    const alerts = evaluateGuardrails({ restaurants: [], listings: [], orders: [], terms });
+    expect(contrib.platformContribution).toBeLessThan(4.8);
+    expect(alerts.some((a) => a.id === 'gr-platform-margin')).toBe(contrib.platformContribution < 0);
+  });
+
+  it('computes live restaurant cancellation rate from state orders in evaluateGuardrails', () => {
+    const restaurants = [{ id: 'r1', name: 'Test Kitchen', lateEveningOrderShare: 5, safetyComplaints24h: 0 }];
+    const orders = [
+      { id: 'o1', restaurantId: 'r1', status: 'delivered' },
+      { id: 'o2', restaurantId: 'r1', status: 'rejected' },
+    ];
+    const alerts = evaluateGuardrails({ restaurants, listings: [], orders, terms: {} });
+    const cancelAlert = alerts.find((a) => a.id === 'gr-cancel-high-r1');
+    expect(cancelAlert).toBeDefined();
+    expect(cancelAlert.detail).toContain('1/2 orders rejected');
+  });
+
+  it('restores stock, flips sold_out back to active, and excludes rejected orders from metrics', async () => {
+    let state = {
+      restaurants: [{ id: 'r1', isPaused: false, strikes: 0 }],
+      listings: [
+        {
+          id: 'l1',
+          restaurantId: 'r1',
+          name: 'Bowl',
+          status: 'active',
+          wave: '10pm',
+          totalPortions: 1,
+          remainingPortions: 1,
+          surplusKgPerPortion: 0.4,
+        },
+      ],
+      orders: [],
+      issueLogs: [],
+      commercialTerms: { cannibalisationPct: 15 },
+      config: { maxPerCustomer: 2 },
+    };
+    const dispatch = (action) => {
+      if (action.type === 'UPDATE_STATE') {
+        state = { ...state, ...action.payload };
+      }
+    };
+    const clock = { phase: 'live', nowMs: Date.now(), timeLabel: '22:10' };
+
+    const order = await orderRepo.placeOrder(
+      state,
+      dispatch,
+      {
+        customerId: 'c1',
+        restaurantId: 'r1',
+        lines: [{ listingId: 'l1', name: 'Bowl', qty: 1, price: 149 }],
+        fees: { itemTotal: 149 },
+        mode: 'delivery',
+      },
+      clock
+    );
+    expect(state.listings[0].remainingPortions).toBe(0);
+    expect(state.listings[0].status).toBe('sold_out');
+
+    await orderRepo.updateStatus(state, dispatch, order.id, 'rejected', clock);
+    expect(state.listings[0].remainingPortions).toBe(1);
+    expect(state.listings[0].status).toBe('active');
+    expect(state.restaurants[0].strikes).toBe(1);
+
+    const summary = await metricsRepo.getOpsSummary(state, 0.5);
+    expect(summary.portionsSold).toBe(0);
+    expect(summary.gmv).toBe(0);
+    expect(summary.rejectedCount).toBe(1);
+  });
+
+  it('returns 0 participatingRestaurants in metricsRepo when all kitchens are paused', async () => {
+    const state = {
+      restaurants: [{ id: 'r1', isPaused: true }],
+      listings: [
+        { id: 'l1', restaurantId: 'r1', status: 'active', totalPortions: 5, remainingPortions: 3 },
+      ],
+      orders: [],
+      issueLogs: [],
+      commercialTerms: {},
+    };
+    const summary = await metricsRepo.getOpsSummary(state, 0.5);
+    expect(summary.participatingRestaurants).toBe(0);
+    expect(summary.activeListings).toBe(0);
   });
 });

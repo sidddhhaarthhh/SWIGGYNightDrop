@@ -103,7 +103,12 @@ export function CommandPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Orders by time slot */}
         <div className="rounded-2xl border border-zinc-200 bg-white p-5">
-          <h3 className="font-display text-sm font-bold">Orders by Time Slot</h3>
+          <h3 className="font-display text-sm font-bold">
+            Orders by Time Slot{' '}
+            <span className="text-[11px] font-normal text-zinc-600">
+              (includes simulated history)
+            </span>
+          </h3>
           <div className="mt-4 space-y-3">
             {summary.slotCounts.map((s) => (
               <div key={s.slot} className="space-y-1 text-xs">

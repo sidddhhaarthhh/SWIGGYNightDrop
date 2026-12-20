@@ -69,8 +69,12 @@ export function CustomerLayout() {
     return () => clearInterval(id);
   }, [state.demoSettings.trafficEnabled, clock.isLive, state.listings, dispatch]);
 
-  const cartCount = state.cart.items.reduce((s, item) => s + item.qty, 0);
-  const cartTotal = state.cart.items.reduce((s, item) => {
+  const validCartItems = state.cart.items.filter((item) =>
+    state.listings.some((l) => l.id === item.listingId)
+  );
+  const cartCount = validCartItems.reduce((s, item) => s + item.qty, 0);
+  const cartItemCount = validCartItems.length;
+  const cartTotal = validCartItems.reduce((s, item) => {
     const listing = state.listings.find((l) => l.id === item.listingId);
     return s + (listing ? listing.nightDropPrice * item.qty : 0);
   }, 0);
@@ -168,7 +172,8 @@ export function CustomerLayout() {
             >
               <div>
                 <div className="text-xs font-extrabold">
-                  {cartCount} {cartCount === 1 ? 'item' : 'items'} · ₹{cartTotal}
+                  {cartCount} {cartCount === 1 ? 'portion' : 'portions'} ({cartItemCount}{' '}
+                  {cartItemCount === 1 ? 'item' : 'items'}) · ₹{cartTotal}
                 </div>
                 <div className="text-[10px] text-emerald-100">
                   Stock held for {formatCountdown(holdSecondsLeft)}

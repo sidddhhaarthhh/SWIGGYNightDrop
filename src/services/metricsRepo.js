@@ -1,6 +1,6 @@
 import { calculateTotalWasteAvoidedKg } from '../lib/wasteAvoided.js';
 import { evaluateGuardrails } from '../lib/guardrails.js';
-import { selectActiveListings } from '../lib/selectors.js';
+import { selectActiveListings, selectParticipatingRestaurants } from '../lib/selectors.js';
 
 // Derived from live store state:
 //   participatingRestaurants, activeListings, portionsListed, portionsSold,
@@ -14,9 +14,10 @@ export const metricsRepo = {
   async getOpsSummary(state, p = 0.5) {
     const active = selectActiveListings(state.listings, state.restaurants);
     const activeListings = active.length;
-    const participatingRestaurants = new Set(
-      state.listings.filter((l) => l.status !== 'withdrawn').map((l) => l.restaurantId)
-    ).size;
+    const participatingRestaurants = selectParticipatingRestaurants(
+      state.listings,
+      state.restaurants
+    ).length;
 
     const portionsListed = state.listings.reduce((s, l) => s + l.totalPortions, 0);
     const portionsSold = state.listings.reduce(
@@ -26,9 +27,11 @@ export const metricsRepo = {
     const sellThroughPct =
       portionsListed > 0 ? Math.round((portionsSold / portionsListed) * 100) : 0;
 
-    const validOrders = state.orders.filter((o) => o.status !== 'rejected');
+    const validOrders = state.orders.filter(
+      (o) => o.status !== 'rejected' && o.status !== 'cancelled'
+    );
     const gmv = validOrders.reduce((s, o) => s + (o.fees?.itemTotal || 0), 0);
-    const wasteAvoidedKg = calculateTotalWasteAvoidedKg(state.orders, state.listings, p);
+    const wasteAvoidedKg = calculateTotalWasteAvoidedKg(validOrders, state.listings, p);
 
     const customerCounts = {};
     for (const o of validOrders) {
@@ -39,15 +42,25 @@ export const metricsRepo = {
     const repeatRatePct =
       totalCustomers > 0 ? Math.round((repeatCustomers / totalCustomers) * 100) : 0;
 
-    // Derive orders by time slot from actual order timestamps
+    // Consistent NightClock wall-clock time base: use createdAtLocalTime (HH:MM) for live orders,
+    // or the wall-clock HH:MM encoded in seeded ISO timestamps.
     const slots = { s1: 0, s2: 0, s3: 0, s4: 0 };
     for (const o of validOrders) {
-      const hr = new Date(o.createdAt).getHours();
-      const min = new Date(o.createdAt).getMinutes();
+      let hr = 22;
+      let min = 0;
+      if (o.createdAtLocalTime) {
+        const [hStr, mStr] = o.createdAtLocalTime.split(':');
+        hr = Number(hStr);
+        min = Number(mStr);
+      } else if (typeof o.createdAt === 'string' && o.createdAt.length >= 16) {
+        hr = Number(o.createdAt.slice(11, 13));
+        min = Number(o.createdAt.slice(14, 16));
+      }
       if (hr === 22) slots.s1 += 1;
       else if (hr === 23) slots.s2 += 1;
       else if (hr === 0 && min < 30) slots.s3 += 1;
-      else slots.s4 += 1;
+      else if ((hr === 0 && min >= 30) || (hr >= 1 && hr < 4)) slots.s4 += 1;
+      else slots.s1 += 1;
     }
     const slotCounts = [
       { slot: '10:00 – 11:00 PM', count: slots.s1 },
@@ -75,7 +88,9 @@ export const metricsRepo = {
       repeatRatePct,
       slotCounts,
       soldOutCount: state.listings.filter((l) => l.remainingPortions === 0).length,
-      rejectedCount: state.orders.filter((o) => o.status === 'rejected').length,
+      rejectedCount: state.orders.filter(
+        (o) => o.status === 'rejected' || o.status === 'cancelled'
+      ).length,
       openIssueCount: state.issueLogs.length,
       guardrails,
     };

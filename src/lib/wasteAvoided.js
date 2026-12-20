@@ -12,7 +12,7 @@ export function calculateTotalWasteAvoidedKg(orders, listings, p = 0.5) {
   const listingMap = new Map((listings || []).map((l) => [l.id, l]));
   let total = 0;
   for (const order of orders || []) {
-    if (order.status === 'rejected') continue;
+    if (order.status === 'rejected' || order.status === 'cancelled') continue;
     for (const line of order.lines || []) {
       const listing = listingMap.get(line.listingId);
       const surplusKg = listing?.surplusKgPerPortion ?? 0.35;

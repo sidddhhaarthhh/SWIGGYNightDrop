@@ -18,27 +18,37 @@ export function evaluateGuardrails({ restaurants = [], listings = [], orders = [
         detail: `${r.lateEveningOrderShare}% of late-evening orders are Night Drop.`,
       });
     }
-    if (r.cancellationRate > 10) {
+    // Live guardrail: compute cancellation rate from real rejected/cancelled orders in state
+    const restOrders = orders.filter((o) => o.restaurantId === r.id);
+    const rejectedOrders = restOrders.filter(
+      (o) => o.status === 'rejected' || o.status === 'cancelled'
+    ).length;
+    const liveCancelRate =
+      restOrders.length > 0
+        ? Math.round((rejectedOrders / restOrders.length) * 1000) / 10
+        : r.cancellationRate || 0;
+
+    if (liveCancelRate > 10) {
       alerts.push({
         id: `gr-cancel-high-${r.id}`,
         restaurantId: r.id,
         restaurantName: r.name,
-        rule: 'Cancellation rate > 10% (Illustrative)',
+        rule: 'Cancellation rate > 10% (Live orders vs Illustrative threshold)',
         status: 'triggered',
         severity: 'critical',
         action: 'Suspend restaurant from Night Drop',
-        detail: `Cancellation rate is ${r.cancellationRate}%.`,
+        detail: `Live cancellation rate is ${liveCancelRate}% (${rejectedOrders}/${restOrders.length} orders rejected).`,
       });
-    } else if (r.cancellationRate > 5) {
+    } else if (liveCancelRate > 5) {
       alerts.push({
         id: `gr-cancel-warn-${r.id}`,
         restaurantId: r.id,
         restaurantName: r.name,
-        rule: 'Cancellation rate > 5% (Illustrative)',
+        rule: 'Cancellation rate > 5% (Live orders vs Illustrative threshold)',
         status: 'warning',
         severity: 'warning',
         action: 'Warn restaurant partner',
-        detail: `Cancellation rate is ${r.cancellationRate}%.`,
+        detail: `Live cancellation rate is ${liveCancelRate}% (${rejectedOrders}/${restOrders.length} orders rejected).`,
       });
     }
     if (r.safetyComplaints24h >= 2) {
