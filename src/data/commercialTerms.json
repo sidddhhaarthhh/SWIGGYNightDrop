@@ -1,0 +1,13 @@
+{
+  "commissionPct": 20,
+  "ingredientCost": 70,
+  "extraPrepCost": 10,
+  "packagingCost": 8,
+  "deliveryFee": 25,
+  "riderPayout": 45,
+  "paymentSupportCost": 5,
+  "discountFunding": "restaurant",
+  "cannibalisationPct": 15,
+  "defaultNightDropPrice": 149,
+  "defaultReferencePrice": 249
+}

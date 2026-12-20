@@ -1,0 +1,700 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import {
+  ArrowLeft,
+  Building2,
+  Eye,
+  EyeOff,
+  Moon,
+  ShieldCheck,
+  Smartphone,
+  Sparkles,
+} from 'lucide-react';
+import { useAppStore } from '../store/AppStoreContext.jsx';
+import { userRepo } from '../services/userRepo.js';
+import { getSession, setSession } from './session.js';
+import { validateOtp, validatePhone } from '../lib/validators.js';
+import { SimulatedBadge } from '../components/SimulatedBadge.jsx';
+
+export function LoginPage() {
+  const { state, dispatch } = useAppStore();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [roleView, setRoleView] = useState('chooser'); // chooser | customer | partner | ops
+  const [banner, setBanner] = useState(location.state?.message || '');
+
+  // Customer flow state
+  const [custStep, setCustStep] = useState('phone'); // phone | otp | profile
+  const [phone, setPhone] = useState('');
+  const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', '']);
+  const [resendTimer, setResendTimer] = useState(30);
+  const [custName, setCustName] = useState('');
+  const [custEmail, setCustEmail] = useState('');
+  const [custError, setCustError] = useState('');
+  const otpRefs = useRef([]);
+
+  // Partner flow state
+  const [partnerId, setPartnerId] = useState('');
+  const [partnerPw, setPartnerPw] = useState('');
+  const [showPartnerPw, setShowPartnerPw] = useState(false);
+  const [partnerError, setPartnerError] = useState('');
+  const [forgotMsg, setForgotMsg] = useState('');
+
+  // Ops flow state
+  const [opsEmail, setOpsEmail] = useState('');
+  const [opsPw, setOpsPw] = useState('');
+  const [showOpsPw, setShowOpsPw] = useState(false);
+  const [opsError, setOpsError] = useState('');
+
+  // Redirect if already signed in
+  useEffect(() => {
+    const s = getSession();
+    if (s) {
+      if (s.role === 'customer') navigate('/app', { replace: true });
+      else if (s.role === 'partner') navigate('/partner', { replace: true });
+      else if (s.role === 'ops') navigate('/ops', { replace: true });
+    }
+  }, [navigate]);
+
+  // 30-second OTP resend countdown
+  useEffect(() => {
+    if (roleView !== 'customer' || custStep !== 'otp' || resendTimer <= 0) return;
+    const id = setInterval(() => setResendTimer((t) => Math.max(0, t - 1)), 1000);
+    return () => clearInterval(id);
+  }, [roleView, custStep, resendTimer]);
+
+  const handlePhoneContinue = (e) => {
+    e.preventDefault();
+    if (!validatePhone(phone)) {
+      setCustError('Enter a valid 10-digit Indian mobile number.');
+      return;
+    }
+    setCustError('');
+    setOtpDigits(['', '', '', '', '', '']);
+    setResendTimer(30);
+    setCustStep('otp');
+  };
+
+  const handleOtpChange = (index, value) => {
+    const digit = value.replace(/\D/g, '').slice(-1);
+    const next = [...otpDigits];
+    next[index] = digit;
+    setOtpDigits(next);
+    setCustError('');
+    if (digit && index < 5) {
+      otpRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleOtpKeyDown = (index, e) => {
+    if (e.key === 'Backspace' && !otpDigits[index] && index > 0) {
+      otpRefs.current[index - 1]?.focus();
+    }
+  };
+
+  const handleVerifyOtp = async (e) => {
+    e.preventDefault();
+    const code = otpDigits.join('');
+    if (!validateOtp(code)) {
+      setCustError('Invalid OTP. Use Demo OTP: 123456.');
+      return;
+    }
+    const existing = await userRepo.findCustomerByPhone(state, phone);
+    if (existing) {
+      setSession({ role: 'customer', userId: existing.id, name: existing.name });
+      navigate('/app');
+    } else {
+      setCustStep('profile');
+    }
+  };
+
+  const handleProfileContinue = async (e) => {
+    e.preventDefault();
+    if (!custName.trim() || !custEmail.includes('@')) {
+      setCustError('Please enter your name and a valid email.');
+      return;
+    }
+    const created = await userRepo.createCustomer(state, dispatch, {
+      phone,
+      name: custName,
+      email: custEmail,
+    });
+    setSession({ role: 'customer', userId: created.id, name: created.name });
+    navigate('/app');
+  };
+
+  const handlePartnerSubmit = async (e) => {
+    e.preventDefault();
+    setForgotMsg('');
+    if (!partnerId.trim() || !partnerPw) {
+      setPartnerError('Enter your Restaurant ID or email and password.');
+      return;
+    }
+    const user = await userRepo.authenticatePartner(state, partnerId, partnerPw);
+    if (!user) {
+      setPartnerError('Invalid restaurant credentials.');
+      return;
+    }
+    setSession({
+      role: 'partner',
+      userId: user.id,
+      name: user.name,
+      restaurantId: user.restaurantId,
+    });
+    navigate('/partner');
+  };
+
+  const handleOpsSubmit = async (e) => {
+    e.preventDefault();
+    if (!opsEmail.trim() || !opsPw) {
+      setOpsError('Enter operations email and password.');
+      return;
+    }
+    const user = await userRepo.authenticateOps(state, opsEmail, opsPw);
+    if (!user) {
+      setOpsError('Invalid operations credentials.');
+      return;
+    }
+    setSession({ role: 'ops', userId: user.id, name: user.name });
+    navigate('/ops');
+  };
+
+  const partners = state.users.filter((u) => u.role === 'partner');
+
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[#F4F4F6] px-4 py-8">
+      <div className="w-full max-w-[420px] overflow-hidden rounded-3xl bg-white shadow-xl">
+        {/* Top brand header */}
+        <div className="bg-[#1B1B1F] px-6 py-6 text-white">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FC8019]">
+                <Moon className="h-5 w-5 text-white" />
+              </div>
+              <div>
+                <div className="font-display text-lg font-extrabold leading-tight">
+                  Night Drop
+                </div>
+                <div className="text-[11px] text-zinc-400">
+                  Swiggy-inspired prototype
+                </div>
+              </div>
+            </div>
+            <SimulatedBadge />
+          </div>
+          <p className="mt-3 text-xs text-zinc-300">
+            Every night has a new menu. Every meal gets a chance.
+          </p>
+        </div>
+
+        <div className="p-6">
+          {banner && (
+            <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              {banner}
+            </div>
+          )}
+
+          {roleView === 'chooser' && (
+            <div className="space-y-4">
+              <div>
+                <h1 className="font-display text-xl font-bold text-[#1B1B1F]">
+                  Choose how to continue
+                </h1>
+                <p className="mt-1 text-xs text-zinc-500">
+                  Select your Night Drop experience
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setBanner('');
+                  setRoleView('customer');
+                }}
+                className="flex w-full items-center gap-3.5 rounded-2xl border border-zinc-200 p-4 text-left transition hover:border-[#FC8019] hover:bg-orange-50/40"
+              >
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-[#FC8019]">
+                  <Smartphone className="h-5 w-5" />
+                </div>
+                <div>
+                  <div className="font-semibold text-[#1B1B1F]">
+                    Order Tonight&apos;s Night Box
+                  </div>
+                  <div className="text-xs text-zinc-500">
+                    Customer app · Mobile-first · 10 PM drops
+                  </div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setBanner('');
+                  setRoleView('partner');
+                }}
+                className="flex w-full items-center gap-3.5 rounded-2xl border border-zinc-200 p-4 text-left transition hover:border-[#FC8019] hover:bg-orange-50/40"
+              >
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-800">
+                  <Building2 className="h-5 w-5" />
+                </div>
+                <div>
+                  <div className="font-semibold text-[#1B1B1F]">
+                    Restaurant Partner Dashboard
+                  </div>
+                  <div className="text-xs text-zinc-500">
+                    Declare safe ingredients, publish Night Boxes, fulfil orders
+                  </div>
+                </div>
+              </button>
+
+              <div className="pt-2 text-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBanner('');
+                    setRoleView('ops');
+                  }}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-zinc-500 underline-offset-2 hover:text-[#FC8019] hover:underline"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  Swiggy team sign-in
+                </button>
+              </div>
+            </div>
+          )}
+
+          {roleView === 'customer' && (
+            <div>
+              <button
+                type="button"
+                onClick={() => {
+                  setRoleView('chooser');
+                  setCustStep('phone');
+                  setCustError('');
+                }}
+                className="mb-4 inline-flex items-center gap-1 text-xs font-medium text-zinc-500 hover:text-zinc-800"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Back
+              </button>
+
+              {custStep === 'phone' && (
+                <form onSubmit={handlePhoneContinue} className="space-y-4">
+                  <div>
+                    <h2 className="font-display text-lg font-bold">
+                      Login or sign up
+                    </h2>
+                    <p className="mt-0.5 text-xs text-zinc-500">
+                      Login with your Swiggy account
+                    </p>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="cust-phone"
+                      className="mb-1 block text-xs font-medium text-zinc-700"
+                    >
+                      Phone number
+                    </label>
+                    <div className="flex overflow-hidden rounded-xl border border-zinc-300 focus-within:border-[#FC8019] focus-within:ring-2 focus-within:ring-orange-100">
+                      <span className="flex items-center bg-zinc-50 px-3 text-sm font-semibold text-zinc-600">
+                        +91
+                      </span>
+                      <input
+                        id="cust-phone"
+                        type="tel"
+                        maxLength={10}
+                        value={phone}
+                        onChange={(e) => {
+                          setPhone(e.target.value.replace(/\D/g, ''));
+                          setCustError('');
+                        }}
+                        placeholder="9999900001"
+                        className="w-full px-3 py-2.5 text-sm outline-none"
+                      />
+                    </div>
+                    <div className="mt-1.5 flex items-center justify-between text-[11px] text-zinc-500">
+                      <span>Returning demo: 9999900001 (Aarav)</span>
+                      <button
+                        type="button"
+                        onClick={() => setPhone('9999900001')}
+                        className="font-semibold text-[#FC8019] hover:underline"
+                      >
+                        Autofill
+                      </button>
+                    </div>
+                  </div>
+
+                  {custError && (
+                    <p className="text-xs font-medium text-red-600">{custError}</p>
+                  )}
+
+                  <button
+                    type="submit"
+                    className="w-full rounded-xl bg-[#FC8019] py-3 text-sm font-bold text-white transition hover:bg-[#E66E0D]"
+                  >
+                    Continue
+                  </button>
+                  <p className="text-center text-[11px] text-zinc-400">
+                    Simulated Swiggy sign-in. No real Swiggy account is used.
+                  </p>
+                </form>
+              )}
+
+              {custStep === 'otp' && (
+                <form onSubmit={handleVerifyOtp} className="space-y-4">
+                  <div>
+                    <h2 className="font-display text-lg font-bold">
+                      Verify with OTP
+                    </h2>
+                    <p className="mt-0.5 text-xs text-zinc-500">
+                      Sent to +91 {phone}{' '}
+                      <button
+                        type="button"
+                        onClick={() => setCustStep('phone')}
+                        className="font-semibold text-[#FC8019] hover:underline"
+                      >
+                        Edit number
+                      </button>
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl bg-orange-50 px-3 py-2 text-xs font-medium text-orange-800">
+                    Demo OTP: <span className="font-mono font-bold">123456</span>
+                  </div>
+
+                  <div className="grid grid-cols-6 gap-2">
+                    {otpDigits.map((digit, idx) => (
+                      <input
+                        key={idx}
+                        ref={(el) => (otpRefs.current[idx] = el)}
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={1}
+                        aria-label={`OTP digit ${idx + 1}`}
+                        value={digit}
+                        onChange={(e) => handleOtpChange(idx, e.target.value)}
+                        onKeyDown={(e) => handleOtpKeyDown(idx, e)}
+                        className="h-12 rounded-xl border border-zinc-300 text-center font-mono text-lg font-bold outline-none focus:border-[#FC8019] focus:ring-2 focus:ring-orange-100"
+                      />
+                    ))}
+                  </div>
+
+                  <div className="flex items-center justify-between text-xs text-zinc-500">
+                    <span>
+                      {resendTimer > 0
+                        ? `Resend OTP in ${resendTimer}s`
+                        : 'Did not receive code?'}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={resendTimer > 0}
+                      onClick={() => setResendTimer(30)}
+                      className="font-semibold text-[#FC8019] disabled:text-zinc-400"
+                    >
+                      Resend OTP
+                    </button>
+                  </div>
+
+                  {custError && (
+                    <p className="text-xs font-medium text-red-600">{custError}</p>
+                  )}
+
+                  <button
+                    type="submit"
+                    className="w-full rounded-xl bg-[#FC8019] py-3 text-sm font-bold text-white transition hover:bg-[#E66E0D]"
+                  >
+                    Verify &amp; Continue
+                  </button>
+                  <p className="text-center text-[11px] text-zinc-400">
+                    Simulated Swiggy sign-in. No real Swiggy account is used.
+                  </p>
+                </form>
+              )}
+
+              {custStep === 'profile' && (
+                <form onSubmit={handleProfileContinue} className="space-y-4">
+                  <div>
+                    <h2 className="font-display text-lg font-bold">
+                      Almost there
+                    </h2>
+                    <p className="mt-0.5 text-xs text-zinc-500">
+                      Complete your Night Drop profile for +91 {phone}
+                    </p>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="cust-name"
+                      className="mb-1 block text-xs font-medium text-zinc-700"
+                    >
+                      Full name
+                    </label>
+                    <input
+                      id="cust-name"
+                      type="text"
+                      value={custName}
+                      onChange={(e) => setCustName(e.target.value)}
+                      placeholder="Your name"
+                      className="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm outline-none focus:border-[#FC8019]"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="cust-email"
+                      className="mb-1 block text-xs font-medium text-zinc-700"
+                    >
+                      Email address
+                    </label>
+                    <input
+                      id="cust-email"
+                      type="email"
+                      value={custEmail}
+                      onChange={(e) => setCustEmail(e.target.value)}
+                      placeholder="you@campus.edu"
+                      className="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm outline-none focus:border-[#FC8019]"
+                    />
+                  </div>
+
+                  {custError && (
+                    <p className="text-xs font-medium text-red-600">{custError}</p>
+                  )}
+
+                  <button
+                    type="submit"
+                    className="w-full rounded-xl bg-[#FC8019] py-3 text-sm font-bold text-white transition hover:bg-[#E66E0D]"
+                  >
+                    Continue to Night Drop
+                  </button>
+                </form>
+              )}
+            </div>
+          )}
+
+          {roleView === 'partner' && (
+            <form onSubmit={handlePartnerSubmit} className="space-y-4">
+              <button
+                type="button"
+                onClick={() => {
+                  setRoleView('chooser');
+                  setPartnerError('');
+                }}
+                className="inline-flex items-center gap-1 text-xs font-medium text-zinc-500 hover:text-zinc-800"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Back
+              </button>
+
+              <div>
+                <h2 className="font-display text-lg font-bold">
+                  Restaurant Partner Sign In
+                </h2>
+                <p className="mt-0.5 text-xs text-zinc-500">
+                  Manage your kitchen&apos;s safe ingredients &amp; Night Boxes
+                </p>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="partner-id"
+                  className="mb-1 block text-xs font-medium text-zinc-700"
+                >
+                  Restaurant ID or email
+                </label>
+                <input
+                  id="partner-id"
+                  type="text"
+                  value={partnerId}
+                  onChange={(e) => {
+                    setPartnerId(e.target.value);
+                    setPartnerError('');
+                  }}
+                  placeholder="owner@spiceroute.demo"
+                  className="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm outline-none focus:border-[#FC8019]"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="partner-pw"
+                  className="mb-1 block text-xs font-medium text-zinc-700"
+                >
+                  Password
+                </label>
+                <div className="flex overflow-hidden rounded-xl border border-zinc-300 focus-within:border-[#FC8019]">
+                  <input
+                    id="partner-pw"
+                    type={showPartnerPw ? 'text' : 'password'}
+                    value={partnerPw}
+                    onChange={(e) => {
+                      setPartnerPw(e.target.value);
+                      setPartnerError('');
+                    }}
+                    placeholder="Enter password"
+                    className="w-full px-3 py-2.5 text-sm outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPartnerPw(!showPartnerPw)}
+                    aria-label={showPartnerPw ? 'Hide password' : 'Show password'}
+                    className="px-3 text-zinc-500 hover:text-zinc-800"
+                  >
+                    {showPartnerPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+                <div className="mt-1.5 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setForgotMsg(
+                        'Simulated reset: use demo password Night@123 for any seeded partner.'
+                      )
+                    }
+                    className="text-[11px] font-medium text-[#FC8019] hover:underline"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+              </div>
+
+              {forgotMsg && (
+                <p className="rounded-lg bg-zinc-100 px-3 py-2 text-xs text-zinc-700">
+                  {forgotMsg}
+                </p>
+              )}
+              {partnerError && (
+                <p className="text-xs font-medium text-red-600">{partnerError}</p>
+              )}
+
+              <button
+                type="submit"
+                className="w-full rounded-xl bg-[#FC8019] py-3 text-sm font-bold text-white transition hover:bg-[#E66E0D]"
+              >
+                Sign in
+              </button>
+
+              <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3">
+                <div className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold text-zinc-600">
+                  <Sparkles className="h-3 w-3 text-[#FC8019]" />
+                  Demo Partner Accounts (password: Night@123)
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {partners.slice(0, 4).map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => {
+                        setPartnerId(p.email);
+                        setPartnerPw(p.password);
+                        setPartnerError('');
+                      }}
+                      className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 hover:border-[#FC8019]"
+                    >
+                      {p.name.split(' ')[0]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </form>
+          )}
+
+          {roleView === 'ops' && (
+            <form onSubmit={handleOpsSubmit} className="space-y-4">
+              <button
+                type="button"
+                onClick={() => {
+                  setRoleView('chooser');
+                  setOpsError('');
+                }}
+                className="inline-flex items-center gap-1 text-xs font-medium text-zinc-500 hover:text-zinc-800"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Back
+              </button>
+
+              <div>
+                <h2 className="font-display text-lg font-bold">
+                  Swiggy Operations Sign In
+                </h2>
+                <p className="mt-0.5 text-xs text-zinc-500">
+                  Command view, economics &amp; guardrails (Simulated)
+                </p>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="ops-email"
+                  className="mb-1 block text-xs font-medium text-zinc-700"
+                >
+                  Ops email
+                </label>
+                <input
+                  id="ops-email"
+                  type="email"
+                  value={opsEmail}
+                  onChange={(e) => setOpsEmail(e.target.value)}
+                  placeholder="ops@nightdrop.demo"
+                  className="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm outline-none focus:border-[#FC8019]"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="ops-pw"
+                  className="mb-1 block text-xs font-medium text-zinc-700"
+                >
+                  Password
+                </label>
+                <div className="flex overflow-hidden rounded-xl border border-zinc-300 focus-within:border-[#FC8019]">
+                  <input
+                    id="ops-pw"
+                    type={showOpsPw ? 'text' : 'password'}
+                    value={opsPw}
+                    onChange={(e) => setOpsPw(e.target.value)}
+                    placeholder="Ops@123"
+                    className="w-full px-3 py-2.5 text-sm outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowOpsPw(!showOpsPw)}
+                    aria-label={showOpsPw ? 'Hide password' : 'Show password'}
+                    className="px-3 text-zinc-500 hover:text-zinc-800"
+                  >
+                    {showOpsPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between text-[11px] text-zinc-500">
+                <span>Demo: ops@nightdrop.demo / Ops@123</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpsEmail('ops@nightdrop.demo');
+                    setOpsPw('Ops@123');
+                    setOpsError('');
+                  }}
+                  className="font-semibold text-[#FC8019] hover:underline"
+                >
+                  Autofill
+                </button>
+              </div>
+
+              {opsError && (
+                <p className="text-xs font-medium text-red-600">{opsError}</p>
+              )}
+
+              <button
+                type="submit"
+                className="w-full rounded-xl bg-[#1B1B1F] py-3 text-sm font-bold text-white transition hover:bg-zinc-800"
+              >
+                Sign in to Ops
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

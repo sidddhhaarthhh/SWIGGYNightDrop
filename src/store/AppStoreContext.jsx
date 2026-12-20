@@ -1,0 +1,199 @@
+import React, { createContext, useContext, useEffect, useReducer, useState } from 'react';
+import restaurantsSeed from '../data/restaurants.json';
+import usersSeed from '../data/users.json';
+import inventorySeed from '../data/inventory.json';
+import dishesSeed from '../data/dishes.json';
+import listingsSeed from '../data/listings.json';
+import ordersSeed from '../data/orders.json';
+import issueLogsSeed from '../data/issueLogs.json';
+import commercialTermsSeed from '../data/commercialTerms.json';
+import configSeed from '../data/config.json';
+import {
+  clearClockOverride,
+  createClockOverrideForTime,
+  getClockState,
+  loadClockOverride,
+} from '../clock/NightClock.js';
+
+const STORAGE_KEY = 'nightdrop_state_v1';
+const CHANNEL_NAME = 'nightdrop_sync_v1';
+
+export function buildInitialState() {
+  return {
+    restaurants: restaurantsSeed,
+    users: usersSeed,
+    inventory: inventorySeed,
+    dishes: dishesSeed,
+    listings: listingsSeed,
+    orders: ordersSeed,
+    issueLogs: issueLogsSeed,
+    commercialTerms: commercialTermsSeed,
+    config: configSeed,
+    cart: {
+      items: [], // [{ listingId, qty }]
+      heldUntilMs: null,
+      expiredMessage: null,
+    },
+    reminders: [], // listingIds or 'next_drop'
+    demoSettings: {
+      trafficEnabled: false,
+      forcePaymentFailure: false,
+      autoProgressOrders: false,
+    },
+    updatedAt: Date.now(),
+  };
+}
+
+function loadPersistedState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return buildInitialState();
+    const parsed = JSON.parse(raw);
+    return { ...buildInitialState(), ...parsed };
+  } catch {
+    return buildInitialState();
+  }
+}
+
+function appReducer(state, action) {
+  switch (action.type) {
+    case 'HYDRATE':
+      return { ...state, ...action.payload };
+    case 'RESET_DEMO': {
+      clearClockOverride();
+      const fresh = buildInitialState();
+      return fresh;
+    }
+    case 'UPDATE_STATE':
+      return {
+        ...state,
+        ...action.payload,
+        updatedAt: Date.now(),
+      };
+    case 'SET_DEMO_SETTINGS':
+      return {
+        ...state,
+        demoSettings: { ...state.demoSettings, ...action.payload },
+        updatedAt: Date.now(),
+      };
+    case 'SET_CART':
+      return {
+        ...state,
+        cart: action.payload,
+        updatedAt: Date.now(),
+      };
+    case 'TOGGLE_REMINDER': {
+      const key = action.payload;
+      const exists = state.reminders.includes(key);
+      return {
+        ...state,
+        reminders: exists
+          ? state.reminders.filter((r) => r !== key)
+          : [...state.reminders, key],
+        updatedAt: Date.now(),
+      };
+    }
+    default:
+      return state;
+  }
+}
+
+const AppStoreContext = createContext(null);
+
+export function AppStoreProvider({ children }) {
+  const [state, dispatch] = useReducer(appReducer, null, loadPersistedState);
+  const [clockOverride, setClockOverride] = useState(() => loadClockOverride());
+  const [tick, setTick] = useState(0);
+
+  // Tick every second for NightClock & cart hold countdowns
+  useEffect(() => {
+    const id = setInterval(() => setTick((t) => t + 1), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  // Persist to localStorage and broadcast to other tabs
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (typeof BroadcastChannel !== 'undefined') {
+        const ch = new BroadcastChannel(CHANNEL_NAME);
+        ch.postMessage({ type: 'SYNC', payload: state });
+        ch.close();
+      }
+    } catch {
+      // Ignore storage quota errors in prototype
+    }
+  }, [state]);
+
+  // Listen for cross-tab updates via BroadcastChannel & storage event
+  useEffect(() => {
+    const handleStorage = (e) => {
+      if (e.key === STORAGE_KEY && e.newValue) {
+        try {
+          dispatch({ type: 'HYDRATE', payload: JSON.parse(e.newValue) });
+        } catch {
+          // ignore
+        }
+      }
+      if (e.key === 'nightdrop_clock_override') {
+        setClockOverride(loadClockOverride());
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+
+    let ch = null;
+    if (typeof BroadcastChannel !== 'undefined') {
+      ch = new BroadcastChannel(CHANNEL_NAME);
+      ch.onmessage = (ev) => {
+        if (ev.data?.type === 'SYNC' && ev.data.payload) {
+          dispatch({ type: 'HYDRATE', payload: ev.data.payload });
+        }
+        if (ev.data?.type === 'CLOCK_SYNC') {
+          setClockOverride(loadClockOverride());
+        }
+      };
+    }
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+      if (ch) ch.close();
+    };
+  }, []);
+
+  const clock = getClockState(clockOverride);
+
+  const jumpToTime = (hour, minute) => {
+    const next = createClockOverrideForTime(hour, minute);
+    setClockOverride(next);
+    if (typeof BroadcastChannel !== 'undefined') {
+      const ch = new BroadcastChannel(CHANNEL_NAME);
+      ch.postMessage({ type: 'CLOCK_SYNC' });
+      ch.close();
+    }
+  };
+
+  const resetClock = () => {
+    clearClockOverride();
+    setClockOverride(null);
+  };
+
+  return (
+    <AppStoreContext.Provider
+      value={{
+        state,
+        dispatch,
+        clock,
+        tick,
+        jumpToTime,
+        resetClock,
+      }}
+    >
+      {children}
+    </AppStoreContext.Provider>
+  );
+}
+
+export function useAppStore() {
+  const ctx = useContext(AppStoreContext);
+  if (!ctx) throw new Error('useAppStore must be used within AppStoreProvider');
+  return ctx;
+}

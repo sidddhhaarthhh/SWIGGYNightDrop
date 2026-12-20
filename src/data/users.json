@@ -1,0 +1,121 @@
+[
+  {
+    "id": "cust-1",
+    "role": "customer",
+    "name": "Aarav Mehta",
+    "phone": "9999900001",
+    "email": "aarav.m@campus.edu",
+    "savedAddresses": ["Hostel Block A, Room 204", "North Campus Main Gate"]
+  },
+  {
+    "id": "cust-2",
+    "role": "customer",
+    "name": "Diya Nair",
+    "phone": "9999900002",
+    "email": "diya.n@campus.edu",
+    "savedAddresses": ["Hostel Block C, Room 112"]
+  },
+  {
+    "id": "cust-3",
+    "role": "customer",
+    "name": "Rohan Verma",
+    "phone": "9999900003",
+    "email": "rohan.v@campus.edu",
+    "savedAddresses": ["PG Emerald, Lane 3"]
+  },
+  {
+    "id": "cust-4",
+    "role": "customer",
+    "name": "Sneha Kulkarni",
+    "phone": "9999900004",
+    "email": "sneha.k@campus.edu",
+    "savedAddresses": ["Girls Hostel 2, Room 308"]
+  },
+  {
+    "id": "cust-5",
+    "role": "customer",
+    "name": "Kabir Singh",
+    "phone": "9999900005",
+    "email": "kabir.s@campus.edu",
+    "savedAddresses": ["Library Annex"]
+  },
+  {
+    "id": "cust-6",
+    "role": "customer",
+    "name": "Ananya Rao",
+    "phone": "9999900006",
+    "email": "ananya.r@campus.edu",
+    "savedAddresses": ["Hostel Block B, Room 405"]
+  },
+  {
+    "id": "partner-1",
+    "role": "partner",
+    "restaurantId": "rest-1",
+    "name": "Vikram (Spice Route)",
+    "email": "owner@spiceroute.demo",
+    "password": "Night@123"
+  },
+  {
+    "id": "partner-2",
+    "role": "partner",
+    "restaurantId": "rest-2",
+    "name": "Meera (Wok & Roll)",
+    "email": "owner@wokandroll.demo",
+    "password": "Night@123"
+  },
+  {
+    "id": "partner-3",
+    "role": "partner",
+    "restaurantId": "rest-3",
+    "name": "Arjun (Crust & Craft)",
+    "email": "owner@crustandcraft.demo",
+    "password": "Night@123"
+  },
+  {
+    "id": "partner-4",
+    "role": "partner",
+    "restaurantId": "rest-4",
+    "name": "Harpreet (Tandoor Yard)",
+    "email": "owner@tandooryard.demo",
+    "password": "Night@123"
+  },
+  {
+    "id": "partner-5",
+    "role": "partner",
+    "restaurantId": "rest-5",
+    "name": "Neha (Green Bowl)",
+    "email": "owner@greenbowl.demo",
+    "password": "Night@123"
+  },
+  {
+    "id": "partner-6",
+    "role": "partner",
+    "restaurantId": "rest-6",
+    "name": "Sameer (Midnight Chai)",
+    "email": "owner@midnightchai.demo",
+    "password": "Night@123"
+  },
+  {
+    "id": "partner-7",
+    "role": "partner",
+    "restaurantId": "rest-7",
+    "name": "Karthik (Deccan Spice)",
+    "email": "owner@deccanspice.demo",
+    "password": "Night@123"
+  },
+  {
+    "id": "partner-8",
+    "role": "partner",
+    "restaurantId": "rest-8",
+    "name": "Zoya (Sugar & Crumb)",
+    "email": "owner@sugarcrumb.demo",
+    "password": "Night@123"
+  },
+  {
+    "id": "ops-1",
+    "role": "ops",
+    "name": "Night Drop Ops Lead",
+    "email": "ops@nightdrop.demo",
+    "password": "Ops@123"
+  }
+]

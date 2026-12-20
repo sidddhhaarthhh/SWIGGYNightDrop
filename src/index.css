@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+@theme {
+  --color-swiggy-orange: #FC8019;
+  --color-swiggy-orange-hover: #E66E0D;
+  --color-night-hero: #1B1B1F;
+  --color-night-surface: #25252B;
+  --color-veg: #1BA672;
+  --color-nonveg: #E43B4F;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Inter', sans-serif;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: #F4F4F6;
+  color: #1B1B1F;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+@keyframes pulse-soft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.65; }
+}
+
+.animate-pulse-soft {
+  animation: pulse-soft 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}

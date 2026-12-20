@@ -1,0 +1,213 @@
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  Clock,
+  ChevronDown,
+  ChevronUp,
+  RotateCcw,
+  Sliders,
+  UserCheck,
+  Zap,
+} from 'lucide-react';
+import { useAppStore } from '../store/AppStoreContext.jsx';
+import { setSession } from '../auth/session.js';
+
+export function DemoPanel() {
+  const [open, setOpen] = useState(false);
+  const { state, dispatch, clock, jumpToTime, resetClock } = useAppStore();
+  const navigate = useNavigate();
+
+  const quickLogin = (role) => {
+    if (role === 'customer') {
+      const cust = state.users.find((u) => u.phone === '9999900001');
+      if (cust) {
+        setSession({ role: 'customer', userId: cust.id, name: cust.name });
+        navigate('/app');
+      }
+    } else if (role === 'partner') {
+      const partner = state.users.find((u) => u.email === 'owner@spiceroute.demo');
+      if (partner) {
+        setSession({
+          role: 'partner',
+          userId: partner.id,
+          name: partner.name,
+          restaurantId: partner.restaurantId,
+        });
+        navigate('/partner');
+      }
+    } else if (role === 'ops') {
+      const ops = state.users.find((u) => u.role === 'ops');
+      if (ops) {
+        setSession({ role: 'ops', userId: ops.id, name: ops.name });
+        navigate('/ops');
+      }
+    }
+  };
+
+  const toggleSetting = (key) => {
+    dispatch({
+      type: 'SET_DEMO_SETTINGS',
+      payload: { [key]: !state.demoSettings[key] },
+    });
+  };
+
+  const handleReset = () => {
+    resetClock();
+    dispatch({ type: 'RESET_DEMO' });
+  };
+
+  return (
+    <div className="fixed bottom-4 right-4 z-50 w-80 max-w-[calc(100vw-2rem)]">
+      <div className="overflow-hidden rounded-2xl border border-zinc-700 bg-[#1B1B1F] text-white shadow-2xl">
+        <button
+          type="button"
+          onClick={() => setOpen(!open)}
+          className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs font-semibold tracking-wide hover:bg-zinc-800"
+          aria-expanded={open}
+        >
+          <span className="flex items-center gap-2">
+            <Sliders className="h-3.5 w-3.5 text-[#FC8019]" />
+            <span>Demo Controls</span>
+            <span className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[10px] text-zinc-300">
+              {clock.timeLabel} · {clock.phase}
+            </span>
+          </span>
+          {open ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
+        </button>
+
+        {open && (
+          <div className="max-h-[70vh] space-y-3 overflow-y-auto border-t border-zinc-800 p-3.5 text-xs">
+            <div>
+              <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                <Clock className="h-3 w-3 text-[#FC8019]" />
+                NightClock Time Jumps
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => jumpToTime(22, 5)}
+                  className="rounded-lg bg-[#FC8019] px-2 py-1.5 font-semibold text-white hover:bg-[#E66E0D]"
+                >
+                  <Zap className="mr-1 inline h-3 w-3" />
+                  Go Live Now
+                </button>
+                <button
+                  type="button"
+                  onClick={() => jumpToTime(21, 55)}
+                  className="rounded-lg bg-zinc-800 px-2 py-1.5 text-zinc-200 hover:bg-zinc-700"
+                >
+                  Jump to 9:55 PM
+                </button>
+                <button
+                  type="button"
+                  onClick={() => jumpToTime(22, 0)}
+                  className="rounded-lg bg-zinc-800 px-2 py-1.5 text-zinc-200 hover:bg-zinc-700"
+                >
+                  Jump to 10:00 PM
+                </button>
+                <button
+                  type="button"
+                  onClick={() => jumpToTime(0, 30)}
+                  className="rounded-lg bg-zinc-800 px-2 py-1.5 text-zinc-200 hover:bg-zinc-700"
+                >
+                  Late Drop (12:30 AM)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => jumpToTime(1, 0)}
+                  className="rounded-lg bg-zinc-800 px-2 py-1.5 text-zinc-200 hover:bg-zinc-700"
+                >
+                  Cutoff (1:00 AM)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => jumpToTime(19, 0)}
+                  className="rounded-lg bg-zinc-800 px-2 py-1.5 text-zinc-200 hover:bg-zinc-700"
+                >
+                  Close for Night
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-1.5 border-t border-zinc-800 pt-2.5">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                Simulation Toggles
+              </div>
+              <label className="flex cursor-pointer items-center justify-between rounded-lg bg-zinc-800/70 px-2.5 py-1.5">
+                <span>Simulate other traffic</span>
+                <input
+                  type="checkbox"
+                  checked={state.demoSettings.trafficEnabled}
+                  onChange={() => toggleSetting('trafficEnabled')}
+                  className="accent-[#FC8019]"
+                />
+              </label>
+              <label className="flex cursor-pointer items-center justify-between rounded-lg bg-zinc-800/70 px-2.5 py-1.5">
+                <span>Force payment failure</span>
+                <input
+                  type="checkbox"
+                  checked={state.demoSettings.forcePaymentFailure}
+                  onChange={() => toggleSetting('forcePaymentFailure')}
+                  className="accent-[#FC8019]"
+                />
+              </label>
+              <label className="flex cursor-pointer items-center justify-between rounded-lg bg-zinc-800/70 px-2.5 py-1.5">
+                <span>Auto-progress order status</span>
+                <input
+                  type="checkbox"
+                  checked={state.demoSettings.autoProgressOrders}
+                  onChange={() => toggleSetting('autoProgressOrders')}
+                  className="accent-[#FC8019]"
+                />
+              </label>
+            </div>
+
+            <div className="space-y-1.5 border-t border-zinc-800 pt-2.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                <UserCheck className="h-3 w-3 text-[#FC8019]" />
+                Quick Sign-In
+              </div>
+              <div className="grid grid-cols-3 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => quickLogin('customer')}
+                  className="rounded-lg bg-zinc-800 px-2 py-1.5 font-medium hover:bg-zinc-700"
+                >
+                  Customer
+                </button>
+                <button
+                  type="button"
+                  onClick={() => quickLogin('partner')}
+                  className="rounded-lg bg-zinc-800 px-2 py-1.5 font-medium hover:bg-zinc-700"
+                >
+                  Partner
+                </button>
+                <button
+                  type="button"
+                  onClick={() => quickLogin('ops')}
+                  className="rounded-lg bg-zinc-800 px-2 py-1.5 font-medium hover:bg-zinc-700"
+                >
+                  Ops
+                </button>
+              </div>
+              <div className="rounded-lg bg-zinc-900 p-2 text-[11px] text-zinc-400">
+                <div>Customer: 9999900001 · OTP: 123456</div>
+                <div>Partner: owner@spiceroute.demo · Night@123</div>
+                <div>Ops: ops@nightdrop.demo · Ops@123</div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleReset}
+              className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-red-500/40 bg-red-500/10 px-2.5 py-1.5 font-semibold text-red-300 hover:bg-red-500/20"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Reset Demo Data
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

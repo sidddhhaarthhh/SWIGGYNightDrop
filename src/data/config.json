@@ -1,0 +1,11 @@
+{
+  "maxPerCustomer": 2,
+  "cartHoldSeconds": 180,
+  "defaultCutoffHour": 1,
+  "extendedCutoffHour": 4,
+  "openHour": 22,
+  "reminderMinute": 55,
+  "lateDropHour": 0,
+  "lateDropMinute": 30,
+  "minContributionFloor": 15
+}

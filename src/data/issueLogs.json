@@ -1,0 +1,29 @@
+[
+  {
+    "id": "log-1",
+    "restaurantId": "rest-4",
+    "type": "guardrail",
+    "severity": "warning",
+    "message": "Late-evening Night Drop order share reached 16% (threshold 15%).",
+    "actionTaken": "Flagged for tonight; new listings paused if share stays >15%.",
+    "createdAt": "2026-12-19T23:45:00Z"
+  },
+  {
+    "id": "log-2",
+    "restaurantId": "rest-4",
+    "type": "cancellation",
+    "severity": "warning",
+    "message": "Cancellation rate at 6.2% (above 5% warning threshold).",
+    "actionTaken": "Partner notified; 1 strike recorded.",
+    "createdAt": "2026-12-19T23:58:00Z"
+  },
+  {
+    "id": "log-3",
+    "restaurantId": "rest-6",
+    "type": "rating",
+    "severity": "info",
+    "message": "Loaded Samosa Chaat Box rating at 3.9 across 22 orders.",
+    "actionTaken": "Monitoring before auto-pause threshold.",
+    "createdAt": "2026-12-19T22:10:00Z"
+  }
+]

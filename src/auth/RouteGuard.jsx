@@ -1,0 +1,48 @@
+import React, { useEffect, useState } from 'react';
+import { Navigate, useLocation } from 'react-router-dom';
+import { getSession } from './session.js';
+
+export function RouteGuard({ allowedRoles, children }) {
+  const location = useLocation();
+  const [session, setLocalSession] = useState(() => getSession());
+
+  useEffect(() => {
+    const sync = () => setLocalSession(getSession());
+    window.addEventListener('nightdrop_session_change', sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener('nightdrop_session_change', sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
+
+  if (!session) {
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ message: 'Please sign in to continue.', from: location.pathname }}
+      />
+    );
+  }
+
+  if (!allowedRoles.includes(session.role)) {
+    const fallback =
+      session.role === 'customer'
+        ? '/app'
+        : session.role === 'partner'
+          ? '/partner'
+          : '/ops';
+    return (
+      <Navigate
+        to={fallback}
+        replace
+        state={{
+          guardMessage: `Access restricted: signed in as ${session.role}. Redirected to your workspace.`,
+        }}
+      />
+    );
+  }
+
+  return children;
+}
