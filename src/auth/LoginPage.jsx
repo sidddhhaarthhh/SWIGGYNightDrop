@@ -1,11 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Building2,
   Eye,
   EyeOff,
-  Moon,
   ShieldCheck,
   Smartphone,
   Sparkles,
@@ -15,12 +14,20 @@ import { userRepo } from '../services/userRepo.js';
 import { clearSession, getSession, setSession } from './session.js';
 import { validateOtp, validatePhone } from '../lib/validators.js';
 import { SimulatedBadge } from '../components/SimulatedBadge.jsx';
+import { Wordmark } from '../components/Brand.jsx';
+
+const ROLE_VIEWS = ['customer', 'partner', 'ops'];
 
 export function LoginPage() {
-  const { state, dispatch } = useAppStore();
+  const { state, dispatch, clock } = useAppStore();
   const navigate = useNavigate();
   const location = useLocation();
-  const [roleView, setRoleView] = useState('chooser'); // chooser | customer | partner | ops
+  const [searchParams] = useSearchParams();
+  const requestedRole = searchParams.get('role');
+  // The landing page links here with ?role=customer|partner|ops to skip the chooser.
+  const [roleView, setRoleView] = useState(
+    ROLE_VIEWS.includes(requestedRole) ? requestedRole : 'chooser'
+  ); // chooser | customer | partner | ops
   const [banner, setBanner] = useState(location.state?.message || '');
 
   // Customer flow state
@@ -78,12 +85,28 @@ export function LoginPage() {
   };
 
   const handleOtpChange = (index, value) => {
-    const digit = value.replace(/\D/g, '').slice(-1);
-    const next = [...otpDigits];
-    next[index] = digit;
-    setOtpDigits(next);
+    const digits = value.replace(/\D/g, '');
     setCustError('');
-    if (digit && index < 5) {
+    // Paste, SMS autofill or fast typing can deliver several digits at once:
+    // spread them across the boxes starting here.
+    if (digits.length > 1) {
+      setOtpDigits((prev) => {
+        const next = [...prev];
+        digits.split('').slice(0, 6 - index).forEach((d, i) => {
+          next[index + i] = d;
+        });
+        return next;
+      });
+      const last = Math.min(5, index + digits.length);
+      otpRefs.current[last]?.focus();
+      return;
+    }
+    setOtpDigits((prev) => {
+      const next = [...prev];
+      next[index] = digits;
+      return next;
+    });
+    if (digits && index < 5) {
       otpRefs.current[index + 1]?.focus();
     }
   };
@@ -163,33 +186,50 @@ export function LoginPage() {
 
   const partners = state.users.filter((u) => u.role === 'partner');
 
+  const statusLine = clock.isLive
+    ? `Night Drop is live. Orders close in ${clock.countdownText}.`
+    : clock.isClosed
+      ? `Tonight is done. Next drop in ${clock.countdownText}.`
+      : `Tonight's drop opens at 10 PM, in ${clock.countdownText}.`;
+
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#F4F4F6] px-4 py-8">
-      <div className="w-full max-w-[420px] overflow-hidden rounded-3xl bg-white shadow-xl">
-        {/* Top brand header */}
-        <div className="bg-[#1B1B1F] px-6 py-6 text-white">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FC8019]">
-                <Moon className="h-5 w-5 text-white" />
-              </div>
-              <div>
-                <div className="font-display text-lg font-extrabold leading-tight">
-                  Night Drop
-                </div>
-                <div className="text-[11px] text-zinc-400">
-                  Swiggy-inspired prototype
-                </div>
-              </div>
-            </div>
-            <SimulatedBadge />
-          </div>
-          <p className="mt-3 text-xs text-zinc-300">
-            Every night has a new menu. Every meal gets a chance.
+    <div className="min-h-[100dvh] bg-paper lg:grid lg:grid-cols-[1fr_minmax(480px,560px)]">
+      <aside className="relative overflow-hidden bg-night px-5 py-5 text-white sm:px-8 lg:flex lg:flex-col lg:justify-between lg:px-12 lg:py-10">
+        <div className="flex items-center justify-between gap-3">
+          <Link to="/" aria-label="Night Drop home">
+            <Wordmark tone="dark" />
+          </Link>
+          <Link
+            to="/"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-2 text-sm font-semibold text-zinc-300 hover:text-white"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span className="hidden sm:inline">What is Night Drop?</span>
+            <span className="sm:hidden">About</span>
+          </Link>
+        </div>
+        <div className="mt-6 lg:mt-0">
+          <p className="hidden font-display text-6xl font-extrabold leading-[0.95] tracking-[-0.03em] lg:block xl:text-7xl">
+            Every night has a new menu.
+            <span className="block text-[#FC8019]">Every meal gets a chance.</span>
+          </p>
+          <p className="tabular text-sm font-semibold text-zinc-300 lg:mt-8 lg:text-lg" aria-live="polite">
+            <span className={`mr-2 inline-block h-2 w-2 rounded-full ${clock.isLive ? 'bg-[#FC8019] animate-pulse-soft' : 'bg-zinc-500'}`} />
+            {statusLine}
           </p>
         </div>
+        <p className="hidden max-w-md text-sm text-zinc-500 lg:block">
+          Student prototype, not an official Swiggy product. Sign-in is simulated: no real Swiggy account,
+          password or payment is used.
+        </p>
+      </aside>
 
-        <div className="p-6">
+      <main className="flex justify-center px-4 py-8 sm:py-12 lg:items-center">
+        <div className="w-full max-w-[440px]">
+          <div className="mb-5 flex justify-end">
+            <SimulatedBadge label="Simulated sign-in" />
+          </div>
+        <div className="rounded-3xl bg-white p-6 ring-1 ring-zinc-200 sm:p-8">
           {banner && (
             <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
               {banner}
@@ -212,7 +252,7 @@ export function LoginPage() {
                     <button
                       type="button"
                       onClick={() => navigate(getLandingPath(existingSession.role))}
-                      className="rounded-lg bg-[#FC8019] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#E66E0D]"
+                      className="rounded-lg bg-[#FC8019] px-3 py-1.5 text-xs font-bold text-night hover:bg-[#E66E0D]"
                     >
                       Continue
                     </button>
@@ -231,11 +271,11 @@ export function LoginPage() {
               )}
 
               <div>
-                <h1 className="font-display text-xl font-bold text-[#1B1B1F]">
-                  Choose how to continue
+                <h1 className="font-display text-3xl font-extrabold text-night">
+                  Sign in to Night Drop
                 </h1>
-                <p className="mt-1 text-xs text-zinc-500">
-                  Select your Night Drop experience
+                <p className="mt-1 text-sm text-zinc-600">
+                  Pick how you use Night Drop tonight.
                 </p>
               </div>
 
@@ -245,16 +285,16 @@ export function LoginPage() {
                   setBanner('');
                   setRoleView('customer');
                 }}
-                className="flex w-full items-center gap-3.5 rounded-2xl border border-zinc-200 p-4 text-left transition hover:border-[#FC8019] hover:bg-orange-50/40"
+                className="flex w-full items-center gap-3.5 rounded-2xl border border-zinc-200 p-4 text-left transition hover:border-[#FC8019] hover:bg-orange-wash"
               >
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-[#FC8019]">
                   <Smartphone className="h-5 w-5" />
                 </div>
                 <div>
-                  <div className="font-semibold text-[#1B1B1F]">
+                  <div className="font-display text-base font-bold text-night">
                     Order Tonight&apos;s Night Box
                   </div>
-                  <div className="text-xs text-zinc-500">
+                  <div className="text-sm text-zinc-600">
                     Customer app · Mobile-first · 10 PM drops
                   </div>
                 </div>
@@ -266,16 +306,16 @@ export function LoginPage() {
                   setBanner('');
                   setRoleView('partner');
                 }}
-                className="flex w-full items-center gap-3.5 rounded-2xl border border-zinc-200 p-4 text-left transition hover:border-[#FC8019] hover:bg-orange-50/40"
+                className="flex w-full items-center gap-3.5 rounded-2xl border border-zinc-200 p-4 text-left transition hover:border-[#FC8019] hover:bg-orange-wash"
               >
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-800">
                   <Building2 className="h-5 w-5" />
                 </div>
                 <div>
-                  <div className="font-semibold text-[#1B1B1F]">
+                  <div className="font-display text-base font-bold text-night">
                     Restaurant Partner Dashboard
                   </div>
-                  <div className="text-xs text-zinc-500">
+                  <div className="text-sm text-zinc-600">
                     Declare safe ingredients, publish Night Boxes, fulfil orders
                   </div>
                 </div>
@@ -288,9 +328,9 @@ export function LoginPage() {
                     setBanner('');
                     setRoleView('ops');
                   }}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-zinc-500 underline-offset-2 hover:text-[#FC8019] hover:underline"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-zinc-600 underline-offset-2 hover:text-orange-ink hover:underline"
                 >
-                  <ShieldCheck className="h-3.5 w-3.5" />
+                  <ShieldCheck className="h-4 w-4" />
                   Swiggy team sign-in
                 </button>
               </div>
@@ -315,7 +355,7 @@ export function LoginPage() {
               {custStep === 'phone' && (
                 <form onSubmit={handlePhoneContinue} className="space-y-4">
                   <div>
-                    <h2 className="font-display text-lg font-bold">
+                    <h2 className="font-display text-2xl font-extrabold">
                       Login or sign up
                     </h2>
                     <p className="mt-0.5 text-xs text-zinc-500">
@@ -352,7 +392,7 @@ export function LoginPage() {
                       <button
                         type="button"
                         onClick={() => setPhone('9999900001')}
-                        className="font-semibold text-[#FC8019] hover:underline"
+                        className="font-semibold text-orange-ink hover:underline"
                       >
                         Autofill
                       </button>
@@ -365,7 +405,7 @@ export function LoginPage() {
 
                   <button
                     type="submit"
-                    className="w-full rounded-xl bg-[#FC8019] py-3 text-sm font-bold text-white transition hover:bg-[#E66E0D]"
+                    className="w-full rounded-xl bg-[#FC8019] py-3 text-sm font-bold text-night transition hover:bg-[#E66E0D]"
                   >
                     Continue
                   </button>
@@ -378,7 +418,7 @@ export function LoginPage() {
               {custStep === 'otp' && (
                 <form onSubmit={handleVerifyOtp} className="space-y-4">
                   <div>
-                    <h2 className="font-display text-lg font-bold">
+                    <h2 className="font-display text-2xl font-extrabold">
                       Verify with OTP
                     </h2>
                     <p className="mt-0.5 text-xs text-zinc-500">
@@ -386,7 +426,7 @@ export function LoginPage() {
                       <button
                         type="button"
                         onClick={() => setCustStep('phone')}
-                        className="font-semibold text-[#FC8019] hover:underline"
+                        className="font-semibold text-orange-ink hover:underline"
                       >
                         Edit number
                       </button>
@@ -404,7 +444,8 @@ export function LoginPage() {
                         ref={(el) => (otpRefs.current[idx] = el)}
                         type="text"
                         inputMode="numeric"
-                        maxLength={1}
+                        maxLength={idx === 0 ? 6 : 1}
+                        autoComplete={idx === 0 ? 'one-time-code' : 'off'}
                         aria-label={`OTP digit ${idx + 1}`}
                         value={digit}
                         onChange={(e) => handleOtpChange(idx, e.target.value)}
@@ -424,7 +465,7 @@ export function LoginPage() {
                       type="button"
                       disabled={resendTimer > 0}
                       onClick={() => setResendTimer(30)}
-                      className="font-semibold text-[#FC8019] disabled:text-zinc-400"
+                      className="font-semibold text-orange-ink disabled:text-zinc-400"
                     >
                       Resend OTP
                     </button>
@@ -436,7 +477,7 @@ export function LoginPage() {
 
                   <button
                     type="submit"
-                    className="w-full rounded-xl bg-[#FC8019] py-3 text-sm font-bold text-white transition hover:bg-[#E66E0D]"
+                    className="w-full rounded-xl bg-[#FC8019] py-3 text-sm font-bold text-night transition hover:bg-[#E66E0D]"
                   >
                     Verify &amp; Continue
                   </button>
@@ -449,7 +490,7 @@ export function LoginPage() {
               {custStep === 'profile' && (
                 <form onSubmit={handleProfileContinue} className="space-y-4">
                   <div>
-                    <h2 className="font-display text-lg font-bold">
+                    <h2 className="font-display text-2xl font-extrabold">
                       Almost there
                     </h2>
                     <p className="mt-0.5 text-xs text-zinc-500">
@@ -497,7 +538,7 @@ export function LoginPage() {
 
                   <button
                     type="submit"
-                    className="w-full rounded-xl bg-[#FC8019] py-3 text-sm font-bold text-white transition hover:bg-[#E66E0D]"
+                    className="w-full rounded-xl bg-[#FC8019] py-3 text-sm font-bold text-night transition hover:bg-[#E66E0D]"
                   >
                     Continue to Night Drop
                   </button>
@@ -521,7 +562,7 @@ export function LoginPage() {
               </button>
 
               <div>
-                <h2 className="font-display text-lg font-bold">
+                <h2 className="font-display text-2xl font-extrabold">
                   Restaurant Partner Sign In
                 </h2>
                 <p className="mt-0.5 text-xs text-zinc-500">
@@ -585,7 +626,7 @@ export function LoginPage() {
                         'Simulated reset: use demo password Night@123 for any seeded partner.'
                       )
                     }
-                    className="text-[11px] font-medium text-[#FC8019] hover:underline"
+                    className="text-[11px] font-medium text-orange-ink hover:underline"
                   >
                     Forgot password?
                   </button>
@@ -603,7 +644,7 @@ export function LoginPage() {
 
               <button
                 type="submit"
-                className="w-full rounded-xl bg-[#FC8019] py-3 text-sm font-bold text-white transition hover:bg-[#E66E0D]"
+                className="w-full rounded-xl bg-[#FC8019] py-3 text-sm font-bold text-night transition hover:bg-[#E66E0D]"
               >
                 Sign in
               </button>
@@ -650,7 +691,7 @@ export function LoginPage() {
               </button>
 
               <div>
-                <h2 className="font-display text-lg font-bold">
+                <h2 className="font-display text-2xl font-extrabold">
                   Swiggy Operations Sign In
                 </h2>
                 <p className="mt-0.5 text-xs text-zinc-500">
@@ -711,7 +752,7 @@ export function LoginPage() {
                     setOpsPw('Ops@123');
                     setOpsError('');
                   }}
-                  className="font-semibold text-[#FC8019] hover:underline"
+                  className="font-semibold text-orange-ink hover:underline"
                 >
                   Autofill
                 </button>
@@ -730,7 +771,8 @@ export function LoginPage() {
             </form>
           )}
         </div>
-      </div>
+        </div>
+      </main>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { consumeGuardBannerSuppression, getSession } from './session.js';
+import { consumeGuardBannerSuppression, getSession, wasLoggedOutOnPurpose } from './session.js';
 
 export function RouteGuard({ allowedRoles, children }) {
   const location = useLocation();
@@ -17,6 +17,7 @@ export function RouteGuard({ allowedRoles, children }) {
   }, []);
 
   if (!session) {
+    if (wasLoggedOutOnPurpose()) return <Navigate to="/" replace />;
     return (
       <Navigate
         to="/login"
