@@ -89,8 +89,8 @@ export function CustomerLayout() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#EAEAEF]">
-      <div className="relative mx-auto flex min-h-screen w-full max-w-[480px] flex-col bg-[#F8F8FA] shadow-xl">
+    <div className="min-h-[100dvh] bg-[#F8F8FA] sm:bg-[#EAEAEF]">
+      <div className="relative mx-auto flex min-h-[100dvh] w-full flex-col bg-[#F8F8FA] sm:max-w-[480px] sm:shadow-xl">
         {/* Top bar */}
         <header className="sticky top-0 z-30 border-b border-zinc-100 bg-white px-4 py-3">
           <div className="flex items-center justify-between gap-2">
@@ -158,10 +158,10 @@ export function CustomerLayout() {
 
         {/* Sticky cart bar */}
         {cartCount > 0 && !isCartOrCheckout && (
-          <div className="fixed bottom-16 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 px-3">
+          <div className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] left-1/2 z-30 w-full -translate-x-1/2 px-3 sm:max-w-[480px]">
             <Link
               to="/app/cart"
-              className="flex items-center justify-between rounded-2xl bg-[#1BA672] px-4 py-3 text-white shadow-lg transition hover:bg-[#168F61]"
+              className="flex min-h-[44px] items-center justify-between rounded-2xl bg-[#1BA672] px-4 py-3 text-white shadow-lg transition hover:bg-[#168F61]"
             >
               <div>
                 <div className="text-xs font-extrabold">
@@ -182,7 +182,7 @@ export function CustomerLayout() {
         {/* Bottom tab bar */}
         <nav
           aria-label="Customer navigation"
-          className="fixed bottom-0 left-1/2 z-30 grid w-full max-w-[480px] -translate-x-1/2 grid-cols-5 border-t border-zinc-200 bg-white py-1.5"
+          className="fixed bottom-0 left-1/2 z-30 grid w-full -translate-x-1/2 grid-cols-5 border-t border-zinc-200 bg-white pb-[env(safe-area-inset-bottom)] pt-1.5 sm:max-w-[480px]"
         >
           {navItems.map((item) => {
             const Icon = item.icon;

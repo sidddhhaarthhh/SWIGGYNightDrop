@@ -15,6 +15,7 @@ import {
   loadClockOverride,
 } from '../clock/NightClock.js';
 import { resolveRelativeInventory } from '../lib/validators.js';
+import { safeGetItem, safeRemoveItem, safeSetItem } from '../lib/safeStorage.js';
 
 const STORAGE_KEY = 'nightdrop_state_v1';
 const CHANNEL_NAME = 'nightdrop_sync_v1';
@@ -73,7 +74,7 @@ function migrateImages(savedList = [], seedList = []) {
 function loadPersistedState() {
   const nowMs = getClockState(loadClockOverride()).nowMs;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = safeGetItem('local', STORAGE_KEY);
     if (!raw) return buildInitialState(nowMs);
     const parsed = JSON.parse(raw);
     const base = buildInitialState(nowMs);
@@ -101,6 +102,7 @@ function appReducer(state, action) {
       return { ...state, ...action.payload };
     case 'RESET_DEMO': {
       clearClockOverride();
+      safeRemoveItem('local', STORAGE_KEY);
       const fresh = buildInitialState();
       return fresh;
     }
@@ -151,17 +153,17 @@ export function AppStoreProvider({ children }) {
     return () => clearInterval(id);
   }, []);
 
-  // Persist to localStorage and broadcast to other tabs
+  // Persist to localStorage (with safe in-memory fallback) and broadcast to other tabs
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      safeSetItem('local', STORAGE_KEY, JSON.stringify(state));
       if (typeof BroadcastChannel !== 'undefined') {
         const ch = new BroadcastChannel(CHANNEL_NAME);
         ch.postMessage({ type: 'SYNC', payload: state });
         ch.close();
       }
     } catch {
-      // Ignore storage quota errors in prototype
+      // Ignore storage quota / BroadcastChannel errors in prototype
     }
   }, [state]);
 

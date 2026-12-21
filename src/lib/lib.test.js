@@ -18,6 +18,7 @@ import { selectActiveListings, selectParticipatingRestaurants } from './selector
 import { evaluateGuardrails } from './guardrails.js';
 import { getClockState } from '../clock/NightClock.js';
 import { removePurchasedFromCart, expireCartHold } from './cart.js';
+import { safeGetItem, safeSetItem, safeRemoveItem } from './safeStorage.js';
 import { metricsRepo } from '../services/metricsRepo.js';
 import { orderRepo } from '../services/orderRepo.js';
 
@@ -580,5 +581,25 @@ describe('metrics consistency', () => {
     expect(summary.gmv).toBe(447);
     expect(summary.sellThroughPct).toBe(30);
     expect(summary.rejectedCount).toBe(1);
+  });
+});
+
+describe('safeStorage fallback', () => {
+  it('falls back to in-memory storage when browser storage throws', () => {
+    const blocked = {
+      getItem() {
+        throw new Error('Blocked');
+      },
+      setItem() {
+        throw new Error('Blocked');
+      },
+      removeItem() {
+        throw new Error('Blocked');
+      },
+    };
+    safeSetItem('session', 'test-key', 'abc', blocked);
+    expect(safeGetItem('session', 'test-key', blocked)).toBe('abc');
+    safeRemoveItem('session', 'test-key', blocked);
+    expect(safeGetItem('session', 'test-key', blocked)).toBeNull();
   });
 });

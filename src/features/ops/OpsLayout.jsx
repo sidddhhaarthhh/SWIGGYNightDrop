@@ -1,12 +1,14 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Activity,
   Calculator,
   LogOut,
+  Menu,
   Moon,
   ShieldAlert,
   Store,
+  X,
 } from 'lucide-react';
 import { useAppStore } from '../../store/AppStoreContext.jsx';
 import { clearSession } from '../../auth/session.js';
@@ -22,6 +24,7 @@ const NAV = [
 
 export function OpsLayout() {
   const { clock } = useAppStore();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const guardMessage = location.state?.guardMessage;
@@ -95,28 +98,44 @@ export function OpsLayout() {
           </div>
         </header>
 
-        <div className="flex gap-1.5 overflow-x-auto border-b border-zinc-200 bg-white px-4 py-2 md:hidden">
-          {NAV.map((item) => {
-            const active = item.exact
-              ? location.pathname === item.to
-              : location.pathname.startsWith(item.to);
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold ${
-                  active ? 'bg-[#FC8019] text-white' : 'bg-zinc-100 text-zinc-700'
-                }`}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
+        <div className="border-b border-zinc-200 bg-white px-4 py-2 md:hidden">
+          <div className="flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-bold text-zinc-800"
+            >
+              {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+              Menu
+            </button>
+            <span className="text-[11px] text-zinc-500">Best on a larger screen</span>
+          </div>
+          {mobileMenuOpen && (
+            <div className="mt-2 grid grid-cols-2 gap-1.5 pb-1">
+              {NAV.map((item) => {
+                const active = item.exact
+                  ? location.pathname === item.to
+                  : location.pathname.startsWith(item.to);
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`rounded-lg px-3 py-2 text-xs font-semibold ${
+                      active ? 'bg-[#FC8019] text-white' : 'bg-zinc-100 text-zinc-700'
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </div>
+          )}
         </div>
 
-        <GuardBanner message={guardMessage} className="mx-6 mt-4" />
+        <GuardBanner message={guardMessage} className="mx-4 mt-4 sm:mx-6" />
 
-        <main className="flex-1 p-6">
+        <main className="flex-1 overflow-x-hidden p-4 sm:p-6">
           <Outlet />
         </main>
       </div>

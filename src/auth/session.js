@@ -1,6 +1,7 @@
 // Session persistence in sessionStorage so each new tab/visit starts at the role chooser.
+import { safeGetItem, safeRemoveItem, safeSetItem } from '../lib/safeStorage.js';
+
 const SESSION_KEY = 'nightdrop_session_v1';
-let memorySession = null;
 let suppressNextGuardBanner = false;
 
 export function consumeGuardBannerSuppression() {
@@ -11,30 +12,20 @@ export function consumeGuardBannerSuppression() {
 
 export function getSession() {
   try {
-    const raw = window.sessionStorage.getItem(SESSION_KEY);
-    return raw ? JSON.parse(raw) : memorySession;
+    const raw = safeGetItem('session', SESSION_KEY);
+    return raw ? JSON.parse(raw) : null;
   } catch {
-    return memorySession;
+    return null;
   }
 }
 
 export function setSession(session, options = {}) {
-  memorySession = session;
   suppressNextGuardBanner = Boolean(options.silentSwitch);
-  try {
-    window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
-  } catch {
-    // Fallback to in-memory session when storage is blocked
-  }
+  safeSetItem('session', SESSION_KEY, JSON.stringify(session));
   window.dispatchEvent(new Event('nightdrop_session_change'));
 }
 
 export function clearSession() {
-  memorySession = null;
-  try {
-    window.sessionStorage.removeItem(SESSION_KEY);
-  } catch {
-    // Ignore
-  }
+  safeRemoveItem('session', SESSION_KEY);
   window.dispatchEvent(new Event('nightdrop_session_change'));
 }

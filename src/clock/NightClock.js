@@ -1,5 +1,6 @@
 // NightClock: single source of time for cutoffs, countdowns, and live states.
 // Demo mode overrides this clock with an offset on top of real time so judges can test any phase.
+import { safeGetItem, safeRemoveItem, safeSetItem } from '../lib/safeStorage.js';
 
 const STORAGE_KEY = 'nightdrop_clock_override';
 
@@ -123,17 +124,13 @@ export function createClockOverrideForTime(
   }
   const offsetMs = target.getTime() - realNowMs;
   const payload = { offsetMs, closedByDemo: Boolean(extra.closedByDemo) };
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-  } catch {
-    // ignore
-  }
+  safeSetItem('local', STORAGE_KEY, JSON.stringify(payload));
   return payload;
 }
 
 export function loadClockOverride() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = safeGetItem('local', STORAGE_KEY);
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
@@ -141,11 +138,7 @@ export function loadClockOverride() {
 }
 
 export function clearClockOverride() {
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // ignore
-  }
+  safeRemoveItem('local', STORAGE_KEY);
   return null;
 }
 
