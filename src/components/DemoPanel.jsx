@@ -21,24 +21,33 @@ export function DemoPanel() {
     if (role === 'customer') {
       const cust = state.users.find((u) => u.phone === '9999900001');
       if (cust) {
-        setSession({ role: 'customer', userId: cust.id, name: cust.name });
+        setSession(
+          { role: 'customer', userId: cust.id, name: cust.name },
+          { silentSwitch: true }
+        );
         navigate('/app');
       }
     } else if (role === 'partner') {
       const partner = state.users.find((u) => u.email === 'owner@spiceroute.demo');
       if (partner) {
-        setSession({
-          role: 'partner',
-          userId: partner.id,
-          name: partner.name,
-          restaurantId: partner.restaurantId,
-        });
+        setSession(
+          {
+            role: 'partner',
+            userId: partner.id,
+            name: partner.name,
+            restaurantId: partner.restaurantId,
+          },
+          { silentSwitch: true }
+        );
         navigate('/partner');
       }
     } else if (role === 'ops') {
       const ops = state.users.find((u) => u.role === 'ops');
       if (ops) {
-        setSession({ role: 'ops', userId: ops.id, name: ops.name });
+        setSession(
+          { role: 'ops', userId: ops.id, name: ops.name },
+          { silentSwitch: true }
+        );
         navigate('/ops');
       }
     }

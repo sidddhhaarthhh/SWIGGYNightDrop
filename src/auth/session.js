@@ -1,6 +1,13 @@
 // Session persistence in sessionStorage so each new tab/visit starts at the role chooser.
 const SESSION_KEY = 'nightdrop_session_v1';
 let memorySession = null;
+let suppressNextGuardBanner = false;
+
+export function consumeGuardBannerSuppression() {
+  const val = suppressNextGuardBanner;
+  suppressNextGuardBanner = false;
+  return val;
+}
 
 export function getSession() {
   try {
@@ -11,8 +18,9 @@ export function getSession() {
   }
 }
 
-export function setSession(session) {
+export function setSession(session, options = {}) {
   memorySession = session;
+  suppressNextGuardBanner = Boolean(options.silentSwitch);
   try {
     window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
   } catch {

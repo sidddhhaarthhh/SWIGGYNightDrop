@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { getSession } from './session.js';
+import { consumeGuardBannerSuppression, getSession } from './session.js';
 
 export function RouteGuard({ allowedRoles, children }) {
   const location = useLocation();
@@ -33,13 +33,18 @@ export function RouteGuard({ allowedRoles, children }) {
         : session.role === 'partner'
           ? '/partner'
           : '/ops';
+    const suppressed = consumeGuardBannerSuppression();
     return (
       <Navigate
         to={fallback}
         replace
-        state={{
-          guardMessage: `Access restricted: signed in as ${session.role}. Redirected to your workspace.`,
-        }}
+        state={
+          suppressed
+            ? undefined
+            : {
+                guardMessage: `Access restricted: signed in as ${session.role}. Redirected to your workspace.`,
+              }
+        }
       />
     );
   }
