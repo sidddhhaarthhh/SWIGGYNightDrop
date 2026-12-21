@@ -121,11 +121,20 @@ export function DemoPanel() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => jumpToTime(19, 0)}
+                  onClick={() => jumpToTime(1, 5, { closedByDemo: true })}
                   className="rounded-lg bg-zinc-800 px-2 py-1.5 text-zinc-200 hover:bg-zinc-700"
                 >
                   Close for Night
                 </button>
+                {clock.hasOverride && (
+                  <button
+                    type="button"
+                    onClick={resetClock}
+                    className="col-span-2 rounded-lg border border-zinc-600 bg-zinc-900 px-2 py-1.5 font-semibold text-zinc-200 hover:bg-zinc-800"
+                  >
+                    Back to real time
+                  </button>
+                )}
               </div>
             </div>
 

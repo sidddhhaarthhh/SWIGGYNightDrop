@@ -70,17 +70,20 @@ export function computeEligibility(item, checklist, nowMs) {
 }
 
 export function isWithinNightDropWindow(clockState) {
-  return clockState?.phase === 'live' || clockState?.phase === 'late_drop';
+  return clockState?.phase === 'LIVE' || clockState?.isLive === true;
 }
 
 export function canOrderListing({ listing, qty = 1, clockState, config, restaurant }) {
   if (!listing) {
     return { ok: false, code: 'NOT_FOUND', reason: 'Listing not found.' };
   }
+  if (clockState?.phase === 'PRE_DROP' || clockState?.phase === 'WAITING_ROOM') {
+    return { ok: false, code: 'PRE_DROP', reason: 'Opens at 10 PM.' };
+  }
   if (!isWithinNightDropWindow(clockState)) {
     return { ok: false, code: 'CLOSED', reason: 'Night Drop is currently closed.' };
   }
-  if (listing.wave === 'late_drop' && clockState.phase !== 'late_drop') {
+  if (listing.wave === 'late_drop' && !clockState?.isLateDrop) {
     return { ok: false, code: 'NOT_OPEN_YET', reason: 'Opens in Late Drop at 12:30 AM.' };
   }
   if (restaurant?.isPaused || listing.status === 'paused') {

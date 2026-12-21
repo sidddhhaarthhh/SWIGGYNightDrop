@@ -15,6 +15,7 @@ import { calculateOrderContribution } from './contribution.js';
 import { calculateTotalWasteAvoidedKg, calculateWasteAvoidedKg } from './wasteAvoided.js';
 import { selectActiveListings, selectParticipatingRestaurants } from './selectors.js';
 import { evaluateGuardrails } from './guardrails.js';
+import { getClockState } from '../clock/NightClock.js';
 import { metricsRepo } from '../services/metricsRepo.js';
 import { orderRepo } from '../services/orderRepo.js';
 
@@ -81,9 +82,14 @@ describe('validators and last-portion race', () => {
       wave: '10pm',
       remainingPortions: 1,
     };
-    const liveClock = { phase: 'live' };
-    const closedClock = { phase: 'closed' };
+    const liveClock = { phase: 'LIVE', isLive: true, isLateDrop: false };
+    const closedClock = { phase: 'ENDED', isLive: false };
+    const preDropClock = { phase: 'PRE_DROP', isLive: false };
     const config = { maxPerCustomer: 2 };
+
+    expect(
+      canOrderListing({ listing: baseListing, qty: 1, clockState: preDropClock, config }).reason
+    ).toBe('Opens at 10 PM.');
 
     expect(
       canOrderListing({ listing: baseListing, qty: 1, clockState: closedClock, config }).code
@@ -161,7 +167,7 @@ describe('contribution and waste avoided', () => {
         state = { ...state, ...action.payload };
       }
     };
-    const clock = { phase: 'live', nowMs: Date.now() };
+    const clock = { phase: 'LIVE', isLive: true, nowMs: Date.now() };
     const payload = {
       customerId: 'cust-1',
       restaurantId: 'rest-1',
@@ -314,7 +320,7 @@ describe('selectActiveListings', () => {
         state = { ...state, ...action.payload };
       }
     };
-    const clock = { phase: 'live', nowMs: Date.now(), timeLabel: '22:10' };
+    const clock = { phase: 'LIVE', isLive: true, nowMs: Date.now(), timeLabel: '22:10' };
 
     const order = await orderRepo.placeOrder(
       state,
@@ -355,5 +361,45 @@ describe('selectActiveListings', () => {
     const summary = await metricsRepo.getOpsSummary(state, 0.5);
     expect(summary.participatingRestaurants).toBe(0);
     expect(summary.activeListings).toBe(0);
+  });
+});
+
+describe('NightClock nightly schedule', () => {
+  const atTime = (dateStr, extendedHours = false) =>
+    getClockState(null, new Date(dateStr).getTime(), { extendedHours });
+
+  it('returns PRE_DROP at 14:17 and 21:54', () => {
+    expect(atTime('2026-12-21T14:17:00').phase).toBe('PRE_DROP');
+    expect(atTime('2026-12-21T21:54:00').phase).toBe('PRE_DROP');
+  });
+
+  it('returns WAITING_ROOM from 21:55 to 21:59', () => {
+    expect(atTime('2026-12-21T21:55:00').phase).toBe('WAITING_ROOM');
+    expect(atTime('2026-12-21T21:59:00').phase).toBe('WAITING_ROOM');
+  });
+
+  it('returns LIVE from 22:00 to 00:29 and LIVE with isLateDrop from 00:30 to 00:59', () => {
+    const c2200 = atTime('2026-12-21T22:00:00');
+    expect(c2200.phase).toBe('LIVE');
+    expect(c2200.isLateDrop).toBe(false);
+
+    const c0029 = atTime('2026-12-22T00:29:00');
+    expect(c0029.phase).toBe('LIVE');
+    expect(c0029.isLateDrop).toBe(false);
+
+    const c0030 = atTime('2026-12-22T00:30:00');
+    expect(c0030.phase).toBe('LIVE');
+    expect(c0030.isLateDrop).toBe(true);
+
+    const c0059 = atTime('2026-12-22T00:59:00');
+    expect(c0059.phase).toBe('LIVE');
+    expect(c0059.isLateDrop).toBe(true);
+  });
+
+  it('returns ENDED from 01:00 to 03:59 (unless extendedHours), and PRE_DROP at 04:00', () => {
+    expect(atTime('2026-12-22T01:00:00').phase).toBe('ENDED');
+    expect(atTime('2026-12-22T03:59:00').phase).toBe('ENDED');
+    expect(atTime('2026-12-22T02:00:00', true).phase).toBe('LIVE');
+    expect(atTime('2026-12-22T04:00:00').phase).toBe('PRE_DROP');
   });
 });

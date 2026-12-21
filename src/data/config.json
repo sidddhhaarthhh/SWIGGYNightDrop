@@ -3,6 +3,7 @@
   "cartHoldSeconds": 180,
   "defaultCutoffHour": 1,
   "extendedCutoffHour": 4,
+  "extendedHours": false,
   "openHour": 22,
   "reminderMinute": 55,
   "lateDropHour": 0,

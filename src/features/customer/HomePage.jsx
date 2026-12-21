@@ -23,7 +23,7 @@ export function HomePage() {
     <div className="space-y-4">
       {/* Dark Charcoal Hero (#1B1B1F) — fixed min-height to avoid layout shift */}
       <section className="min-h-[188px] bg-[#1B1B1F] px-4 py-5 text-white">
-        {clock.phase === 'pre_955' && (
+        {clock.phase === 'PRE_DROP' && (
           <div className="flex h-full flex-col justify-between space-y-3">
             <div className="flex items-center justify-between">
               <span className="rounded-full bg-zinc-800 px-2.5 py-1 text-[11px] font-semibold text-zinc-300">
@@ -53,7 +53,7 @@ export function HomePage() {
               <button
                 type="button"
                 onClick={toggleReminder}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold transition ${
+                className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold transition ${
                   isReminded
                     ? 'bg-emerald-600 text-white'
                     : 'bg-[#FC8019] text-white hover:bg-[#E66E0D]'
@@ -66,7 +66,7 @@ export function HomePage() {
           </div>
         )}
 
-        {clock.phase === 'waiting_room' && (
+        {clock.phase === 'WAITING_ROOM' && (
           <div className="flex h-full flex-col justify-between space-y-3">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-2.5 py-1 text-[11px] font-bold text-amber-300">
@@ -92,7 +92,7 @@ export function HomePage() {
           </div>
         )}
 
-        {(clock.phase === 'live' || clock.phase === 'late_drop') && (
+        {clock.phase === 'LIVE' && (
           <div className="flex h-full flex-col justify-between space-y-3">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FC8019] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-white animate-pulse-soft">
@@ -116,7 +116,7 @@ export function HomePage() {
             </div>
             <div className="flex items-center justify-between rounded-xl bg-zinc-800/80 px-3 py-2 text-xs">
               <span className="text-zinc-300">
-                {clock.isLateDrop ? 'Final round until 1:00 AM' : 'Orders close in'}
+                {clock.isLateDrop ? 'Final round until cutoff' : 'Orders close in'}
               </span>
               <span className="font-mono font-bold text-[#FC8019]">
                 {clock.countdownText}
@@ -125,32 +125,36 @@ export function HomePage() {
           </div>
         )}
 
-        {clock.phase === 'closed' && (
+        {clock.phase === 'ENDED' && (
           <div className="flex h-full flex-col justify-between space-y-3">
             <span className="w-fit rounded-full bg-zinc-800 px-2.5 py-1 text-[11px] font-semibold text-zinc-400">
-              Closed for tonight
+              Ended for tonight
             </span>
             <div>
               <h1 className="font-display text-xl font-extrabold leading-tight">
                 Tonight&apos;s Night Drop has ended.
               </h1>
               <p className="mt-1 text-xs text-zinc-400">
-                See you tomorrow at 10 PM. Every meal gets a chance.
+                {clock.closedByDemo
+                  ? 'See you tomorrow at 10 PM. Every meal gets a chance.'
+                  : 'Next drop tonight at 10 PM. Every meal gets a chance.'}
               </p>
             </div>
             <div className="flex items-center justify-between pt-1">
-              <span className="text-xs text-zinc-400">Next drop: 10:00 PM</span>
+              <span className="text-xs text-zinc-400">
+                {clock.closedByDemo ? 'Next drop: tomorrow at 10:00 PM' : 'Next drop: tonight at 10:00 PM'}
+              </span>
               <button
                 type="button"
                 onClick={toggleReminder}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold ${
+                className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold ${
                   isReminded
                     ? 'bg-emerald-600 text-white'
                     : 'bg-[#FC8019] text-white hover:bg-[#E66E0D]'
                 }`}
               >
                 {isReminded ? <BellRing className="h-4 w-4" /> : <Bell className="h-4 w-4" />}
-                {isReminded ? 'Next drop reminder on' : 'Remind me tomorrow'}
+                {isReminded ? 'Reminder set (9:55 PM)' : 'Remind me'}
               </button>
             </div>
           </div>

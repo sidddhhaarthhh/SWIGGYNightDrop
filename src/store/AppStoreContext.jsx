@@ -194,10 +194,12 @@ export function AppStoreProvider({ children }) {
     };
   }, []);
 
-  const clock = getClockState(clockOverride);
+  const clock = getClockState(clockOverride, undefined, {
+    extendedHours: state.config?.extendedHours,
+  });
 
-  const jumpToTime = (hour, minute) => {
-    const next = createClockOverrideForTime(hour, minute);
+  const jumpToTime = (hour, minute, extra = {}) => {
+    const next = createClockOverrideForTime(hour, minute, undefined, extra);
     setClockOverride(next);
     if (typeof BroadcastChannel !== 'undefined') {
       const ch = new BroadcastChannel(CHANNEL_NAME);
@@ -209,6 +211,11 @@ export function AppStoreProvider({ children }) {
   const resetClock = () => {
     clearClockOverride();
     setClockOverride(null);
+    if (typeof BroadcastChannel !== 'undefined') {
+      const ch = new BroadcastChannel(CHANNEL_NAME);
+      ch.postMessage({ type: 'CLOCK_SYNC' });
+      ch.close();
+    }
   };
 
   return (

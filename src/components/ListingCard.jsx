@@ -15,7 +15,7 @@ export function ListingCard({ listing, restaurant, clock }) {
   const isPaused = isRestaurantPaused || listing.status === 'paused';
   const isSoldOut = listing.status === 'sold_out' || listing.remainingPortions <= 0;
   const isLateDropLocked =
-    listing.wave === 'late_drop' && clock?.phase !== 'late_drop';
+    listing.wave === 'late_drop' && !clock?.isLateDrop;
   const isLowStock =
     !isSoldOut && !isPaused && !isLateDropLocked && listing.remainingPortions <= 3;
 
@@ -45,7 +45,7 @@ export function ListingCard({ listing, restaurant, clock }) {
           {listing.wave === 'late_drop' && (
             <span className="inline-flex items-center gap-1 rounded-full bg-indigo-600 px-2 py-0.5 text-[10px] font-bold">
               <Sparkles className="h-3 w-3" />
-              {clock?.phase === 'late_drop' ? 'Late Drop is live' : 'Late Drop · 12:30 AM'}
+              {clock?.isLateDrop ? 'Late Drop is live' : 'Late Drop · 12:30 AM'}
             </span>
           )}
         </div>
