@@ -29,10 +29,11 @@ export function DemoPanel() {
     !location.pathname.startsWith('/app/checkout');
 
   // Keep collapsed pill clear of bottom tab bar and sticky cart bar on mobile
+  // On laptops (lg+) the customer app has no bottom tabs or cart bar, so the pill sits low.
   const collapsedBottomClass = hasCartBar
-    ? 'bottom-36'
+    ? 'bottom-36 lg:bottom-4'
     : isCustomerRoute
-      ? 'bottom-20'
+      ? 'bottom-20 lg:bottom-4'
       : 'bottom-4';
 
   const quickLogin = (role) => {
@@ -85,6 +86,8 @@ export function DemoPanel() {
 
   const handlePointerDown = (e) => {
     if (window.innerWidth < 640) return;
+    // Pointer capture on the header would swallow clicks on its buttons (the close X).
+    if (e.target.closest('button')) return;
     dragStartRef.current = {
       startX: e.clientX - dragOffset.x,
       startY: e.clientY - dragOffset.y,
@@ -104,14 +107,17 @@ export function DemoPanel() {
     dragStartRef.current = null;
   };
 
+  // On the landing page, keep the pill in the top-right clear of the fold's Night Box cards.
+
   if (!open) {
     return (
-      <div className={`fixed right-3 z-40 sm:bottom-4 sm:right-4 ${collapsedBottomClass}`}>
+      <div className={`fixed z-40 ${location.pathname === '/' ? 'top-5 right-[72px] md:top-24 md:right-6' : `right-3 sm:right-4 ${collapsedBottomClass}`}`}>
         <button
           type="button"
           onClick={() => setOpen(true)}
           aria-expanded={false}
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-zinc-700 bg-[#1B1B1F] px-3 py-1.5 text-xs font-bold text-white shadow-lg hover:bg-zinc-800"
+          aria-label={`Open demo controls. NightClock ${clock.timeLabel}`}
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-night-3 bg-night px-3.5 text-xs font-bold text-white shadow-lg hover:bg-night-2"
         >
           <Sliders className="h-3.5 w-3.5 text-[#FC8019]" />
           <span>Demo</span>
@@ -130,11 +136,11 @@ export function DemoPanel() {
           ? { transform: `translate(${dragOffset.x}px, ${dragOffset.y}px)` }
           : undefined
       }
-      className={`fixed inset-x-0 z-50 mx-auto w-full max-w-[480px] px-2 sm:inset-x-auto sm:bottom-4 sm:right-4 sm:mx-0 sm:w-80 sm:px-0 ${
-        hasCartBar ? 'bottom-32' : isCustomerRoute ? 'bottom-16' : 'bottom-0 sm:bottom-4'
+      className={`fixed inset-x-0 z-50 mx-auto w-full max-w-[480px] px-2 sm:inset-x-auto sm:right-4 sm:mx-0 sm:w-80 sm:px-0 ${
+        hasCartBar ? 'bottom-32 lg:bottom-4' : isCustomerRoute ? 'bottom-16 lg:bottom-4' : 'bottom-0 sm:bottom-4'
       }`}
     >
-      <div className="overflow-hidden rounded-t-2xl border border-zinc-700 bg-[#1B1B1F] text-white shadow-2xl sm:rounded-2xl">
+      <div className="overflow-hidden rounded-t-2xl border border-zinc-700 bg-night text-white shadow-2xl sm:rounded-2xl">
         <div
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
@@ -169,7 +175,7 @@ export function DemoPanel() {
               <button
                 type="button"
                 onClick={() => jumpToTime(22, 5)}
-                className="rounded-lg bg-[#FC8019] px-2 py-1.5 font-semibold text-white hover:bg-[#E66E0D]"
+                className="rounded-lg bg-[#FC8019] px-2 py-1.5 font-semibold text-night hover:bg-[#FF9A45]"
               >
                 <Zap className="mr-1 inline h-3 w-3" />
                 Go Live Now

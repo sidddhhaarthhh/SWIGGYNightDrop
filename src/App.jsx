@@ -3,6 +3,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppStoreProvider } from './store/AppStoreContext.jsx';
 import { DemoPanel } from './components/DemoPanel.jsx';
 import { LoginPage } from './auth/LoginPage.jsx';
+import { LandingPage } from './features/landing/LandingPage.jsx';
+import { SavedPage } from './features/customer/SavedPage.jsx';
 import { RouteGuard } from './auth/RouteGuard.jsx';
 import { CustomerLayout } from './features/customer/CustomerLayout.jsx';
 import { HomePage } from './features/customer/HomePage.jsx';
@@ -31,7 +33,7 @@ export default function App() {
     <BrowserRouter>
       <AppStoreProvider>
         <Routes>
-          <Route path="/" element={<LoginPage />} />
+          <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
 
           <Route
@@ -49,6 +51,7 @@ export default function App() {
             <Route path="checkout" element={<CheckoutPage />} />
             <Route path="orders" element={<HistoryPage />} />
             <Route path="orders/:id" element={<TrackingPage />} />
+            <Route path="saved" element={<SavedPage />} />
             <Route path="account" element={<AccountPage />} />
           </Route>
 
