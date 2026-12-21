@@ -507,3 +507,47 @@ describe('cart clearing and hold expiry', () => {
     expect(next.heldUntilMs).toBe(5000);
   });
 });
+
+describe('metrics consistency', () => {
+  it('derives portionsSold and GMV identically from valid orders', async () => {
+    const state = {
+      restaurants: [{ id: 'r1', isPaused: false }],
+      listings: [
+        { id: 'l1', restaurantId: 'r1', status: 'active', totalPortions: 10, remainingPortions: 7, surplusKgPerPortion: 0.4 },
+      ],
+      orders: [
+        {
+          id: 'o1',
+          customerId: 'c1',
+          restaurantId: 'r1',
+          status: 'delivered',
+          createdAt: '2026-12-20T22:15:00Z',
+          lines: [{ listingId: 'l1', name: 'Bowl', qty: 2, price: 149 }],
+        },
+        {
+          id: 'o2',
+          customerId: 'c2',
+          restaurantId: 'r1',
+          status: 'placed',
+          createdAt: '2026-12-20T22:30:00Z',
+          lines: [{ listingId: 'l1', name: 'Bowl', qty: 1, price: 149 }],
+        },
+        {
+          id: 'o3',
+          customerId: 'c3',
+          restaurantId: 'r1',
+          status: 'rejected',
+          createdAt: '2026-12-20T22:45:00Z',
+          lines: [{ listingId: 'l1', name: 'Bowl', qty: 2, price: 149 }],
+        },
+      ],
+      issueLogs: [],
+      commercialTerms: {},
+    };
+    const summary = await metricsRepo.getOpsSummary(state, 0.5);
+    expect(summary.portionsSold).toBe(3);
+    expect(summary.gmv).toBe(447);
+    expect(summary.sellThroughPct).toBe(30);
+    expect(summary.rejectedCount).toBe(1);
+  });
+});

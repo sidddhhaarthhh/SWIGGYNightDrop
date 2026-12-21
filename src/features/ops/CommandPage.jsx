@@ -41,10 +41,14 @@ export function CommandPage() {
 
   const maxSlot = Math.max(...summary.slotCounts.map((s) => s.count), 1);
 
+  const listingMap = new Map(state.listings.map((l) => [l.id, l]));
   const catCounts = {};
-  for (const l of state.listings) {
-    const sold = l.totalPortions - l.remainingPortions;
-    catCounts[l.category] = (catCounts[l.category] || 0) + sold;
+  for (const o of state.orders) {
+    if (o.status === 'rejected' || o.status === 'cancelled') continue;
+    for (const line of o.lines || []) {
+      const cat = listingMap.get(line.listingId)?.category || 'Other';
+      catCounts[cat] = (catCounts[cat] || 0) + (line.qty || 0);
+    }
   }
   const topCategories = Object.entries(catCounts).sort((a, b) => b[1] - a[1]);
 

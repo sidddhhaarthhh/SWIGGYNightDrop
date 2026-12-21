@@ -110,5 +110,21 @@
     "status": "rejected",
     "statusTimestamps": { "placed": "2026-12-19T23:55:00Z", "rejected": "2026-12-19T23:58:00Z" },
     "createdAt": "2026-12-19T23:55:00Z"
+  },
+  {
+    "id": "ord-908",
+    "customerId": "cust-2",
+    "restaurantId": "rest-3",
+    "lines": [{ "listingId": "list-6", "name": "Herb Grilled Chicken Wrap", "qty": 2, "price": 139, "referencePrice": 239 }],
+    "mode": "delivery",
+    "address": "Hostel Block C, Room 112",
+    "gateOtp": null,
+    "pickupCode": null,
+    "fees": { "itemTotal": 278, "deliveryFee": 25, "packagingFee": 8, "grandTotal": 311 },
+    "discountFunding": "restaurant",
+    "paymentMethod": "UPI",
+    "status": "delivered",
+    "statusTimestamps": { "placed": "2026-12-19T22:50:00Z", "delivered": "2026-12-19T23:18:00Z" },
+    "createdAt": "2026-12-19T22:50:00Z"
   }
 ]

@@ -11,17 +11,26 @@ export function PerformancePage() {
 
   const myListings = state.listings.filter((l) => l.restaurantId === rid);
   const portionsListed = myListings.reduce((s, l) => s + l.totalPortions, 0);
-  const portionsSold = myListings.reduce(
-    (s, l) => s + (l.totalPortions - l.remainingPortions),
+
+  const myOrders = state.orders.filter(
+    (o) => o.restaurantId === rid && o.status !== 'rejected' && o.status !== 'cancelled'
+  );
+  const portionsSold = myOrders.reduce(
+    (s, o) => s + (o.lines || []).reduce((ls, l) => ls + (l.qty || 0), 0),
     0
   );
   const sellThrough =
     portionsListed > 0 ? Math.round((portionsSold / portionsListed) * 100) : 0;
 
-  const myOrders = state.orders.filter(
-    (o) => o.restaurantId === rid && o.status !== 'rejected'
+  const totalSales = myOrders.reduce(
+    (s, o) =>
+      s +
+      (o.lines || []).reduce(
+        (ls, l) => ls + (Number(l.price) || 0) * (Number(l.qty) || 0),
+        0
+      ),
+    0
   );
-  const totalSales = myOrders.reduce((s, o) => s + (o.fees?.itemTotal || 0), 0);
   const contrib = calculateOrderContribution(state.commercialTerms);
   const ingredientRecovered = Math.round(totalSales * 0.45);
 

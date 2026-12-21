@@ -19,18 +19,28 @@ export const metricsRepo = {
       state.restaurants
     ).length;
 
+    const validOrders = state.orders.filter(
+      (o) => o.status !== 'rejected' && o.status !== 'cancelled'
+    );
+
     const portionsListed = state.listings.reduce((s, l) => s + l.totalPortions, 0);
-    const portionsSold = state.listings.reduce(
-      (s, l) => s + (l.totalPortions - l.remainingPortions),
+    // Derive portionsSold and GMV directly from validOrders so sold, sales, and GMV always agree
+    const portionsSold = validOrders.reduce(
+      (s, o) => s + (o.lines || []).reduce((ls, l) => ls + (l.qty || 0), 0),
       0
     );
     const sellThroughPct =
       portionsListed > 0 ? Math.round((portionsSold / portionsListed) * 100) : 0;
 
-    const validOrders = state.orders.filter(
-      (o) => o.status !== 'rejected' && o.status !== 'cancelled'
+    const gmv = validOrders.reduce(
+      (s, o) =>
+        s +
+        (o.lines || []).reduce(
+          (ls, l) => ls + (Number(l.price) || 0) * (Number(l.qty) || 0),
+          0
+        ),
+      0
     );
-    const gmv = validOrders.reduce((s, o) => s + (o.fees?.itemTotal || 0), 0);
     const wasteAvoidedKg = calculateTotalWasteAvoidedKg(validOrders, state.listings, p);
 
     const customerCounts = {};
