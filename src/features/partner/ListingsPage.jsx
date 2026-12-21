@@ -30,7 +30,7 @@ export function ListingsPage() {
         </div>
         <Link
           to="/partner/create"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#FC8019] px-4 py-2 text-xs font-bold text-white hover:bg-[#E66E0D]"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#FC8019] px-4 py-2 text-xs font-bold text-night hover:bg-[#E66E0D]"
         >
           <PlusCircle className="h-4 w-4" />
           New Night Box

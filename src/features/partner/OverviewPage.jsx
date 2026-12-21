@@ -26,7 +26,7 @@ export function OverviewPage() {
         </div>
         <Link
           to="/partner/create"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#FC8019] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#E66E0D]"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#FC8019] px-4 py-2.5 text-xs font-bold text-night hover:bg-[#E66E0D]"
         >
           <PlusCircle className="h-4 w-4" />
           Create Night Box
@@ -51,7 +51,7 @@ export function OverviewPage() {
           <div className="mt-2 font-display text-2xl font-extrabold">
             {eligibleCount} / {myInventory.length}
           </div>
-          <Link to="/partner/inventory" className="mt-2 inline-block text-xs font-semibold text-[#FC8019]">
+          <Link to="/partner/inventory" className="mt-2 inline-block text-xs font-semibold text-orange-ink">
             Review checklist →
           </Link>
         </div>
@@ -64,7 +64,7 @@ export function OverviewPage() {
           <div className="mt-2 font-display text-2xl font-extrabold">
             {activeListings}
           </div>
-          <Link to="/partner/listings" className="mt-2 inline-block text-xs font-semibold text-[#FC8019]">
+          <Link to="/partner/listings" className="mt-2 inline-block text-xs font-semibold text-orange-ink">
             Manage listings →
           </Link>
         </div>
@@ -77,7 +77,7 @@ export function OverviewPage() {
           <div className="mt-2 font-display text-2xl font-extrabold">
             {pendingOrders}
           </div>
-          <Link to="/partner/orders" className="mt-2 inline-block text-xs font-semibold text-[#FC8019]">
+          <Link to="/partner/orders" className="mt-2 inline-block text-xs font-semibold text-orange-ink">
             Open order queue →
           </Link>
         </div>

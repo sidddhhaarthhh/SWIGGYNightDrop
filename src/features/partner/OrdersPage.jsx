@@ -95,7 +95,7 @@ export function OrdersPage() {
                           ? 'bg-red-50 text-red-700'
                           : order.status === 'delivered'
                             ? 'bg-emerald-50 text-emerald-700'
-                            : 'bg-orange-50 text-[#FC8019]'
+                            : 'bg-orange-50 text-orange-ink'
                       }`}
                     >
                       {order.status.replace(/_/g, ' ')}
@@ -142,7 +142,7 @@ export function OrdersPage() {
                   <button
                     type="button"
                     onClick={() => handleStatus(order.id, 'preparing')}
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#FC8019] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#E66E0D]"
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#FC8019] px-3 py-1.5 text-xs font-bold text-night hover:bg-[#E66E0D]"
                   >
                     <ChefHat className="h-3.5 w-3.5" />
                     Start Cooking Fresh
@@ -153,7 +153,7 @@ export function OrdersPage() {
                   <button
                     type="button"
                     onClick={() => handleStatus(order.id, 'ready')}
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#FC8019] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#E66E0D]"
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#FC8019] px-3 py-1.5 text-xs font-bold text-night hover:bg-[#E66E0D]"
                   >
                     <PackageCheck className="h-3.5 w-3.5" />
                     Mark Ready

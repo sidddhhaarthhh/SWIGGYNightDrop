@@ -75,7 +75,7 @@ export function CommandPage() {
               active (illustrative thresholds).
             </span>
           </div>
-          <Link to="/ops/reliability" className="font-bold text-[#FC8019] hover:underline">
+          <Link to="/ops/reliability" className="font-bold text-orange-ink hover:underline">
             Review &amp; Act →
           </Link>
         </div>

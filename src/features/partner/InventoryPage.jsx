@@ -71,13 +71,13 @@ export function InventoryPage() {
           <table className="w-full text-left text-xs">
             <thead className="border-b border-zinc-200 bg-zinc-50 text-[11px] uppercase tracking-wider text-zinc-600">
               <tr>
-                <th className="px-4 py-3">Ingredient</th>
-                <th className="px-4 py-3">Qty</th>
-                <th className="px-4 py-3">Unit Cost</th>
-                <th className="px-4 py-3">Storage</th>
-                <th className="px-4 py-3">Use-by</th>
-                <th className="px-4 py-3">Status &amp; Reason</th>
-                <th className="px-4 py-3 text-right">Eligible for Night Drop</th>
+                <th className="px-3 py-3">Ingredient</th>
+                <th className="px-3 py-3">Qty</th>
+                <th className="px-3 py-3">Unit Cost</th>
+                <th className="px-3 py-3">Storage</th>
+                <th className="px-3 py-3">Use-by</th>
+                <th className="px-3 py-3">Status &amp; Reason</th>
+                <th className="px-3 py-3 text-right">Eligible for Night Drop</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
@@ -89,22 +89,22 @@ export function InventoryPage() {
                 );
                 return (
                   <tr key={item.id} className="hover:bg-zinc-50/60">
-                    <td className="px-4 py-3 font-semibold text-[#1B1B1F]">
+                    <td className="px-3 py-3 font-semibold text-[#1B1B1F]">
                       <div>{item.name}</div>
                       <div className="text-[11px] font-normal text-zinc-500">
                         Rec: {item.receivedDate}
                       </div>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="whitespace-nowrap px-3 py-3">
                       {item.quantity} {item.unit}
                     </td>
-                    <td className="px-4 py-3">₹{item.unitCost}</td>
-                    <td className="px-4 py-3">{item.storageType}</td>
-                    <td className="px-4 py-3">
+                    <td className="whitespace-nowrap px-3 py-3">₹{item.unitCost}</td>
+                    <td className="px-3 py-3">{item.storageType}</td>
+                    <td className="whitespace-nowrap px-3 py-3">
                       {item.useByDate}
                       {item.useByTime ? ` ${item.useByTime}` : ''}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="max-w-[240px] px-3 py-3">
                       <StatusPill
                         status={eligible ? 'active' : 'sold_out'}
                         label={eligible ? 'Eligible' : 'Not eligible'}
@@ -115,7 +115,7 @@ export function InventoryPage() {
                         </div>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="whitespace-nowrap px-3 py-3 text-right">
                       <div className="inline-flex items-center justify-end gap-2">
                         <button
                           type="button"

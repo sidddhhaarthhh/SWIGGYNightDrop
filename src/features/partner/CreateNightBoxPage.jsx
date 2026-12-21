@@ -420,6 +420,12 @@ export function CreateNightBoxPage() {
                   </div>
                 </div>
               </div>
+              {contrib.restaurantContribution < state.config.minContributionFloor && (
+                <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-800">
+                  This price leaves your kitchen ₹{contrib.restaurantContribution} per order, below the ₹
+                  {state.config.minContributionFloor} minimum. Raise the Night Drop price or the rules check will block publishing.
+                </p>
+              )}
             </div>
           </div>
         )}
@@ -497,7 +503,7 @@ export function CreateNightBoxPage() {
             <button
               type="button"
               onClick={handleNextStep}
-              className="rounded-xl bg-[#FC8019] px-5 py-2 text-xs font-bold text-white hover:bg-[#E66E0D]"
+              className="rounded-xl bg-[#FC8019] px-5 py-2 text-xs font-bold text-night hover:bg-[#E66E0D]"
             >
               Next
             </button>
