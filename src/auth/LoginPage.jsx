@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { useAppStore } from '../store/AppStoreContext.jsx';
 import { userRepo } from '../services/userRepo.js';
-import { getSession, setSession } from './session.js';
+import { clearSession, getSession, setSession } from './session.js';
 import { validateOtp, validatePhone } from '../lib/validators.js';
 import { SimulatedBadge } from '../components/SimulatedBadge.jsx';
 
@@ -46,15 +46,17 @@ export function LoginPage() {
   const [showOpsPw, setShowOpsPw] = useState(false);
   const [opsError, setOpsError] = useState('');
 
-  // Redirect if already signed in
-  useEffect(() => {
-    const s = getSession();
-    if (s) {
-      if (s.role === 'customer') navigate('/app', { replace: true });
-      else if (s.role === 'partner') navigate('/partner', { replace: true });
-      else if (s.role === 'ops') navigate('/ops', { replace: true });
+  const [existingSession, setExistingSession] = useState(() => getSession());
+  const requestedFrom = location.state?.from;
+
+  const getLandingPath = (role) => {
+    const defaultPath =
+      role === 'customer' ? '/app' : role === 'partner' ? '/partner' : '/ops';
+    if (typeof requestedFrom === 'string' && requestedFrom.startsWith(defaultPath)) {
+      return requestedFrom;
     }
-  }, [navigate]);
+    return defaultPath;
+  };
 
   // 30-second OTP resend countdown
   useEffect(() => {
@@ -102,7 +104,7 @@ export function LoginPage() {
     const existing = await userRepo.findCustomerByPhone(state, phone);
     if (existing) {
       setSession({ role: 'customer', userId: existing.id, name: existing.name });
-      navigate('/app');
+      navigate(getLandingPath('customer'));
     } else {
       setCustStep('profile');
     }
@@ -120,7 +122,7 @@ export function LoginPage() {
       email: custEmail,
     });
     setSession({ role: 'customer', userId: created.id, name: created.name });
-    navigate('/app');
+    navigate(getLandingPath('customer'));
   };
 
   const handlePartnerSubmit = async (e) => {
@@ -141,7 +143,7 @@ export function LoginPage() {
       name: user.name,
       restaurantId: user.restaurantId,
     });
-    navigate('/partner');
+    navigate(getLandingPath('partner'));
   };
 
   const handleOpsSubmit = async (e) => {
@@ -156,7 +158,7 @@ export function LoginPage() {
       return;
     }
     setSession({ role: 'ops', userId: user.id, name: user.name });
-    navigate('/ops');
+    navigate(getLandingPath('ops'));
   };
 
   const partners = state.users.filter((u) => u.role === 'partner');
@@ -196,6 +198,38 @@ export function LoginPage() {
 
           {roleView === 'chooser' && (
             <div className="space-y-4">
+              {existingSession && (
+                <div className="flex items-center justify-between gap-2 rounded-2xl border border-orange-200 bg-orange-50/70 p-3.5">
+                  <div>
+                    <div className="text-xs font-bold text-[#1B1B1F]">
+                      Continue as {existingSession.name}
+                    </div>
+                    <div className="text-[11px] text-zinc-600">
+                      Signed in as {existingSession.role} in this tab
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => navigate(getLandingPath(existingSession.role))}
+                      className="rounded-lg bg-[#FC8019] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#E66E0D]"
+                    >
+                      Continue
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearSession();
+                        setExistingSession(null);
+                      }}
+                      className="text-xs font-semibold text-zinc-600 underline hover:text-zinc-900"
+                    >
+                      Switch account
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <div>
                 <h1 className="font-display text-xl font-bold text-[#1B1B1F]">
                   Choose how to continue

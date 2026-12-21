@@ -31,6 +31,7 @@ export default function App() {
     <BrowserRouter>
       <AppStoreProvider>
         <Routes>
+          <Route path="/" element={<LoginPage />} />
           <Route path="/login" element={<LoginPage />} />
 
           <Route

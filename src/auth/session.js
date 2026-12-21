@@ -1,21 +1,32 @@
-// Session persistence in localStorage (simulated auth for prototype)
+// Session persistence in sessionStorage so each new tab/visit starts at the role chooser.
 const SESSION_KEY = 'nightdrop_session_v1';
+let memorySession = null;
 
 export function getSession() {
   try {
-    const raw = localStorage.getItem(SESSION_KEY);
-    return raw ? JSON.parse(raw) : null;
+    const raw = window.sessionStorage.getItem(SESSION_KEY);
+    return raw ? JSON.parse(raw) : memorySession;
   } catch {
-    return null;
+    return memorySession;
   }
 }
 
 export function setSession(session) {
-  localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  memorySession = session;
+  try {
+    window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  } catch {
+    // Fallback to in-memory session when storage is blocked
+  }
   window.dispatchEvent(new Event('nightdrop_session_change'));
 }
 
 export function clearSession() {
-  localStorage.removeItem(SESSION_KEY);
+  memorySession = null;
+  try {
+    window.sessionStorage.removeItem(SESSION_KEY);
+  } catch {
+    // Ignore
+  }
   window.dispatchEvent(new Event('nightdrop_session_change'));
 }
