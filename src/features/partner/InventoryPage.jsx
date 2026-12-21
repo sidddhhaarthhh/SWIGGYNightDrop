@@ -3,7 +3,7 @@ import { useOutletContext } from 'react-router-dom';
 import { CheckCircle2, ShieldAlert, X } from 'lucide-react';
 import { useAppStore } from '../../store/AppStoreContext.jsx';
 import { inventoryRepo } from '../../services/inventoryRepo.js';
-import { computeEligibility } from '../../lib/validators.js';
+import { computeEligibility, isChecklistComplete } from '../../lib/validators.js';
 import { StatusPill } from '../../components/StatusPill.jsx';
 import { EmptyState } from '../../components/EmptyState.jsx';
 
@@ -150,70 +150,106 @@ export function InventoryPage() {
         </div>
       )}
 
-      {editingItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
-            <div className="flex items-start justify-between">
-              <div>
-                <h3 className="font-display text-base font-extrabold">
-                  Owner Safety Declaration
-                </h3>
-                <p className="text-xs text-zinc-600">{editingItem.name}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setEditingItem(null)}
-                aria-label="Close checklist"
-                className="text-zinc-500 hover:text-zinc-800"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+      {editingItem && (() => {
+        const autoCheck = computeEligibility(
+          editingItem,
+          { storedCorrectly: true, withinUseBy: true, notPreviouslyServed: true, withinPermittedPeriod: true },
+          clock.nowMs
+        );
+        const liveEval = computeEligibility(editingItem, draftChecklist, clock.nowMs);
+        const allBoxesTicked = isChecklistComplete(draftChecklist);
+        const canSave = autoCheck.eligible && allBoxesTicked;
 
-            <div className="mt-3 rounded-xl bg-amber-50 p-3 text-[11px] text-amber-900">
-              <ShieldAlert className="mr-1 inline h-3.5 w-3.5 text-amber-600" />
-              The platform never decides eligibility. Every box must be ticked by the owner; any unchecked item becomes <strong>Not eligible</strong>.
-            </div>
-
-            <div className="mt-4 space-y-2.5">
-              {CHECKLIST_LABELS.map((c) => (
-                <label
-                  key={c.key}
-                  className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-zinc-200 p-3 text-xs hover:bg-zinc-50"
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+            <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
+              <div className="flex items-start justify-between">
+                <div>
+                  <h3 className="font-display text-base font-extrabold">
+                    Owner Safety Declaration
+                  </h3>
+                  <p className="text-xs text-zinc-600">{editingItem.name}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditingItem(null)}
+                  aria-label="Close checklist"
+                  className="text-zinc-500 hover:text-zinc-800"
                 >
-                  <input
-                    type="checkbox"
-                    checked={Boolean(draftChecklist[c.key])}
-                    onChange={(e) =>
-                      setDraftChecklist({ ...draftChecklist, [c.key]: e.target.checked })
-                    }
-                    className="mt-0.5 accent-[#1BA672]"
-                  />
-                  <span className="font-medium text-zinc-800">{c.label}</span>
-                </label>
-              ))}
-            </div>
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
 
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setEditingItem(null)}
-                className="rounded-xl border border-zinc-200 px-4 py-2 text-xs font-bold text-zinc-700"
+              <div className="mt-3 rounded-xl bg-amber-50 p-3 text-[11px] text-amber-900">
+                <ShieldAlert className="mr-1 inline h-3.5 w-3.5 text-amber-600" />
+                The platform never decides eligibility. Every box must be ticked by the owner; any unchecked item becomes <strong>Not eligible</strong>.
+              </div>
+
+              {/* Automatic eligibility check result */}
+              <div
+                className={`mt-3 rounded-xl border p-3 text-xs ${
+                  liveEval.eligible
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                    : 'border-red-200 bg-red-50 text-red-800'
+                }`}
               >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleSave}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#1BA672] px-4 py-2 text-xs font-bold text-white hover:bg-[#168F61]"
-              >
-                <CheckCircle2 className="h-4 w-4" />
-                Save Declaration
-              </button>
+                <div className="font-bold">
+                  {liveEval.eligible
+                    ? 'Eligible for Night Drop'
+                    : 'Not eligible'}
+                </div>
+                {!autoCheck.eligible ? (
+                  <div className="mt-1 text-[11px]">
+                    Save disabled — automatic safety rule failed: {autoCheck.reasons.join(' · ')}
+                  </div>
+                ) : !allBoxesTicked ? (
+                  <div className="mt-1 text-[11px]">
+                    Tick all 4 owner declaration boxes to enable Save.
+                  </div>
+                ) : null}
+              </div>
+
+              <div className="mt-4 space-y-2.5">
+                {CHECKLIST_LABELS.map((c) => (
+                  <label
+                    key={c.key}
+                    className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-zinc-200 p-3 text-xs hover:bg-zinc-50"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={Boolean(draftChecklist[c.key])}
+                      onChange={(e) =>
+                        setDraftChecklist({ ...draftChecklist, [c.key]: e.target.checked })
+                      }
+                      className="mt-0.5 accent-[#1BA672]"
+                    />
+                    <span className="font-medium text-zinc-800">{c.label}</span>
+                  </label>
+                ))}
+              </div>
+
+              <div className="mt-5 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingItem(null)}
+                  className="rounded-xl border border-zinc-200 px-4 py-2 text-xs font-bold text-zinc-700"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={!canSave}
+                  onClick={handleSave}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#1BA672] px-4 py-2 text-xs font-bold text-white hover:bg-[#168F61] disabled:cursor-not-allowed disabled:bg-zinc-300"
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  Save Declaration
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }
