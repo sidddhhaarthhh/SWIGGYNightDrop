@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useReducer, useState } from 'react';
+import React, { createContext, useContext, useEffect, useReducer, useRef, useState } from 'react';
 import restaurantsSeed from '../data/restaurants.json';
 import usersSeed from '../data/users.json';
 import inventorySeed from '../data/inventory.json';
@@ -37,6 +37,11 @@ export function buildInitialState(nowMs = getClockState(loadClockOverride()).now
       expiredMessage: null,
     },
     reminders: [], // listingIds or 'next_drop'
+    saved: {
+      listings: [], // listing ids the customer saved
+      restaurants: [], // restaurant ids the customer follows
+    },
+    seenAlertIds: [], // alert ids already shown as a toast / read in the alert list
     demoSettings: {
       trafficEnabled: false,
       forcePaymentFailure: false,
@@ -135,6 +140,27 @@ function appReducer(state, action) {
         updatedAt: Date.now(),
       };
     }
+    case 'TOGGLE_SAVED': {
+      // payload: { kind: 'listings' | 'restaurants', id }
+      const { kind, id } = action.payload;
+      const saved = state.saved || { listings: [], restaurants: [] };
+      const list = saved[kind] || [];
+      const nextList = list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
+      return {
+        ...state,
+        saved: { ...saved, [kind]: nextList },
+        updatedAt: Date.now(),
+      };
+    }
+    case 'MARK_ALERTS_SEEN': {
+      const seen = new Set(state.seenAlertIds || []);
+      action.payload.forEach((id) => seen.add(id));
+      return {
+        ...state,
+        seenAlertIds: [...seen],
+        updatedAt: Date.now(),
+      };
+    }
     default:
       return state;
   }
@@ -146,6 +172,7 @@ export function AppStoreProvider({ children }) {
   const [state, dispatch] = useReducer(appReducer, null, loadPersistedState);
   const [clockOverride, setClockOverride] = useState(() => loadClockOverride());
   const [tick, setTick] = useState(0);
+  const tabIdRef = useRef(`tab_${Math.random().toString(36).slice(2)}_${Date.now()}`);
 
   // Tick every second for NightClock & cart hold countdowns
   useEffect(() => {
@@ -159,7 +186,7 @@ export function AppStoreProvider({ children }) {
       safeSetItem('local', STORAGE_KEY, JSON.stringify(state));
       if (typeof BroadcastChannel !== 'undefined') {
         const ch = new BroadcastChannel(CHANNEL_NAME);
-        ch.postMessage({ type: 'SYNC', payload: state });
+        ch.postMessage({ type: 'SYNC', payload: state, senderId: tabIdRef.current });
         ch.close();
       }
     } catch {
@@ -187,6 +214,7 @@ export function AppStoreProvider({ children }) {
     if (typeof BroadcastChannel !== 'undefined') {
       ch = new BroadcastChannel(CHANNEL_NAME);
       ch.onmessage = (ev) => {
+        if (ev.data?.senderId === tabIdRef.current) return;
         if (ev.data?.type === 'SYNC' && ev.data.payload) {
           dispatch({ type: 'HYDRATE', payload: ev.data.payload });
         }
@@ -210,7 +238,7 @@ export function AppStoreProvider({ children }) {
     setClockOverride(next);
     if (typeof BroadcastChannel !== 'undefined') {
       const ch = new BroadcastChannel(CHANNEL_NAME);
-      ch.postMessage({ type: 'CLOCK_SYNC' });
+      ch.postMessage({ type: 'CLOCK_SYNC', senderId: tabIdRef.current });
       ch.close();
     }
   };
@@ -220,7 +248,7 @@ export function AppStoreProvider({ children }) {
     setClockOverride(null);
     if (typeof BroadcastChannel !== 'undefined') {
       const ch = new BroadcastChannel(CHANNEL_NAME);
-      ch.postMessage({ type: 'CLOCK_SYNC' });
+      ch.postMessage({ type: 'CLOCK_SYNC', senderId: tabIdRef.current });
       ch.close();
     }
   };

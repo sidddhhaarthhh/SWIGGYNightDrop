@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Clock, Lock, MapPin, PauseCircle, Star, Sparkles, XCircle } from 'lucide-react';
 import { VegBadge } from './VegBadge.jsx';
 import { FoodImage } from './FoodImage.jsx';
+import { SaveButton } from './SaveButton.jsx';
 import { calculateSavings } from '../lib/pricing.js';
 
 export function ListingCard({ listing, restaurant, clock }) {
@@ -27,19 +28,20 @@ export function ListingCard({ listing, restaurant, clock }) {
   return (
     <Link
       to={`/app/listing/${listing.id}`}
-      className={`block overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm transition hover:shadow-md ${
+      className={`group flex h-full flex-col overflow-hidden rounded-3xl bg-white ring-1 ring-zinc-200 transition hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-18px_rgba(22,22,26,0.35)] ${
         isSoldOut || isPaused ? 'opacity-80' : ''
       }`}
     >
-      <div className="relative h-40 w-full overflow-hidden bg-zinc-900">
+      <div className="relative h-44 w-full overflow-hidden bg-zinc-900 sm:h-48">
         <FoodImage
           src={listing.image}
           dishName={listing.name}
           alt={`${listing.name} with ${listing.ingredients?.join(', ') || 'fresh ingredients'}`}
-          className="h-full w-full object-cover"
+          className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
         />
+        <SaveButton kind="listings" id={listing.id} label={listing.name} className="absolute right-3 top-3 z-10" />
         <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/85 via-black/45 to-transparent px-3.5 pb-2.5 pt-8 text-white">
-          <span className="rounded-lg bg-[#FC8019] px-2 py-0.5 text-xs font-extrabold tracking-tight text-white">
+          <span className="rounded-lg bg-[#FC8019] px-2 py-0.5 text-xs font-extrabold tracking-tight text-night">
             Save ₹{saveAmount}
           </span>
           {listing.wave === 'late_drop' && (
@@ -69,15 +71,15 @@ export function ListingCard({ listing, restaurant, clock }) {
         )}
       </div>
 
-      <div className="p-3.5">
+      <div className="flex flex-1 flex-col p-4">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-start gap-2">
             <VegBadge isVeg={listing.isVeg} className="mt-0.5" />
             <div>
-              <h3 className="font-display text-sm font-bold leading-snug text-[#1B1B1F]">
+              <h3 className="font-display text-lg font-bold leading-snug text-night">
                 {listing.name}
               </h3>
-              <p className="text-xs text-zinc-600">
+              <p className="text-sm text-zinc-600">
                 {restaurant?.name} · {listing.category}
               </p>
             </div>
@@ -88,7 +90,7 @@ export function ListingCard({ listing, restaurant, clock }) {
           </span>
         </div>
 
-        <div className="mt-2.5 flex items-center gap-3 text-[11px] text-zinc-600">
+        <div className="mb-3 mt-2.5 flex items-center gap-3 text-xs text-zinc-600">
           <span className="inline-flex items-center gap-1">
             <MapPin className="h-3 w-3" />
             {restaurant?.distanceKm} km
@@ -99,9 +101,9 @@ export function ListingCard({ listing, restaurant, clock }) {
           </span>
         </div>
 
-        <div className="mt-3 flex items-center justify-between border-t border-zinc-100 pt-2.5">
+        <div className="mt-auto flex items-center justify-between border-t border-zinc-100 pt-3">
           <div className="flex items-baseline gap-2">
-            <span className="font-display text-lg font-extrabold text-[#1B1B1F]">
+            <span className="tabular font-display text-xl font-extrabold text-night">
               ₹{listing.nightDropPrice}
             </span>
             <span className="text-xs font-medium text-zinc-600 line-through">
