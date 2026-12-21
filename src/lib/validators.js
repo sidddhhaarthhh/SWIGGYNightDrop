@@ -20,6 +20,7 @@ export function isChecklistComplete(checklist) {
 
 export function getTonightCutoffMs(nowMs) {
   const d = new Date(nowMs);
+  // Night Drop runs across midnight: if it is daytime (>= 06:00), tonight's 1:00 AM cutoff is tomorrow morning.
   if (d.getHours() >= 6) {
     d.setDate(d.getDate() + 1);
   }
@@ -27,7 +28,40 @@ export function getTonightCutoffMs(nowMs) {
   return d.getTime();
 }
 
+function formatYmd(ms) {
+  const d = new Date(ms);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function resolveRelativeInventory(items = [], nowMs) {
+  // Resolve seeded inventory dates relative to the simulated today so the demo never decays.
+  const baseDay = new Date(nowMs);
+  if (baseDay.getHours() < 4) {
+    baseDay.setDate(baseDay.getDate() - 1);
+  }
+  baseDay.setHours(12, 0, 0, 0);
+  const baseMs = baseDay.getTime();
+  const DAY_MS = 24 * 60 * 60 * 1000;
+
+  return items.map((item) => {
+    const recOffset = typeof item.receivedOffsetDays === 'number' ? item.receivedOffsetDays : 0;
+    const useOffset = typeof item.useByOffsetDays === 'number' ? item.useByOffsetDays : 2;
+    if (item.receivedOffsetDays === undefined && item.useByOffsetDays === undefined) {
+      return item;
+    }
+    return {
+      ...item,
+      receivedDate: formatYmd(baseMs + recOffset * DAY_MS),
+      useByDate: formatYmd(baseMs + useOffset * DAY_MS),
+    };
+  });
+}
+
 // Pure eligibility evaluator: derives status from owner checklist + NightClock.
+// Compares the end of the use-by day (23:59:59, or item.useByTime if set) against tonight's 1:00 AM listing cutoff.
 // The owner's 4-point declaration is always required; the app validates and blocks on failures.
 export function computeEligibility(item, checklist, nowMs) {
   const reasons = [];

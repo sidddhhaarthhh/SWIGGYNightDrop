@@ -14,15 +14,16 @@ import {
   getClockState,
   loadClockOverride,
 } from '../clock/NightClock.js';
+import { resolveRelativeInventory } from '../lib/validators.js';
 
 const STORAGE_KEY = 'nightdrop_state_v1';
 const CHANNEL_NAME = 'nightdrop_sync_v1';
 
-export function buildInitialState() {
+export function buildInitialState(nowMs = getClockState(loadClockOverride()).nowMs) {
   return {
     restaurants: restaurantsSeed,
     users: usersSeed,
-    inventory: inventorySeed,
+    inventory: resolveRelativeInventory(inventorySeed, nowMs),
     dishes: dishesSeed,
     listings: listingsSeed,
     orders: ordersSeed,
@@ -44,14 +45,17 @@ export function buildInitialState() {
   };
 }
 
-function migrateInventory(savedInventory = []) {
-  const seedMap = new Map(inventorySeed.map((s) => [s.id, s]));
+function migrateInventory(savedInventory = [], nowMs) {
+  const seedMap = new Map(resolveRelativeInventory(inventorySeed, nowMs).map((s) => [s.id, s]));
   return savedInventory.map((item) => {
     const seed = seedMap.get(item.id);
     if (!seed) return item;
     return {
       ...seed,
       ...item,
+      receivedDate: seed.receivedDate,
+      useByDate: seed.useByDate,
+      useByTime: seed.useByTime,
       checklist: { ...seed.checklist, ...(item.checklist || {}) },
     };
   });
@@ -67,16 +71,17 @@ function migrateImages(savedList = [], seedList = []) {
 }
 
 function loadPersistedState() {
+  const nowMs = getClockState(loadClockOverride()).nowMs;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return buildInitialState();
+    if (!raw) return buildInitialState(nowMs);
     const parsed = JSON.parse(raw);
-    const base = buildInitialState();
+    const base = buildInitialState(nowMs);
     return {
       ...base,
       ...parsed,
       inventory: Array.isArray(parsed.inventory)
-        ? migrateInventory(parsed.inventory)
+        ? migrateInventory(parsed.inventory, nowMs)
         : base.inventory,
       dishes: Array.isArray(parsed.dishes)
         ? migrateImages(parsed.dishes, dishesSeed)

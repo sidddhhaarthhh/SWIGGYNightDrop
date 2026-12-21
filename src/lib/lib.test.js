@@ -9,6 +9,7 @@ import {
   validateOtp,
   isChecklistComplete,
   computeEligibility,
+  resolveRelativeInventory,
   canOrderListing,
 } from './validators.js';
 import { calculateOrderContribution } from './contribution.js';
@@ -244,6 +245,21 @@ describe('computeEligibility', () => {
     );
     expect(res.eligible).toBe(false);
     expect(res.reasons[0]).toMatch(/Previously served/i);
+  });
+
+  it('keeps 3 eligible and 1 ineligible item even if device date advances by 10 days', () => {
+    const seed = [
+      { id: '1', receivedOffsetDays: 0, useByOffsetDays: 3, checklist: validChecklist },
+      { id: '2', receivedOffsetDays: 0, useByOffsetDays: 2, checklist: validChecklist },
+      { id: '3', receivedOffsetDays: 0, useByOffsetDays: 4, checklist: validChecklist },
+      { id: '4', receivedOffsetDays: -1, useByOffsetDays: 0, useByTime: '23:45', checklist: validChecklist },
+    ];
+    const tenDaysLater = nowMs + 10 * 24 * 60 * 60 * 1000;
+    const resolved = resolveRelativeInventory(seed, tenDaysLater);
+    const results = resolved.map((item) => computeEligibility(item, item.checklist, tenDaysLater));
+    expect(results.filter((r) => r.eligible)).toHaveLength(3);
+    expect(results[3].eligible).toBe(false);
+    expect(results[3].reasons[0]).toMatch(/Use-by too close/i);
   });
 });
 
