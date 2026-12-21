@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useAppStore } from '../../store/AppStoreContext.jsx';
 import { formatCountdown } from '../../clock/NightClock.js';
+import { expireCartHold } from '../../lib/cart.js';
 import { SimulatedBadge } from '../../components/SimulatedBadge.jsx';
 import { GuardBanner } from '../../components/GuardBanner.jsx';
 
@@ -32,19 +33,11 @@ export function CustomerLayout() {
 
   // Release cart hold after 3 minutes (using NightClock)
   useEffect(() => {
-    if (!state.cart.items.length || !state.cart.heldUntilMs) return;
-    if (clock.nowMs >= state.cart.heldUntilMs) {
-      dispatch({
-        type: 'SET_CART',
-        payload: {
-          items: [],
-          heldUntilMs: null,
-          expiredMessage:
-            'Your 3-minute stock hold expired and portions were released back to Night Drop.',
-        },
-      });
+    const nextCart = expireCartHold(state.cart, clock.nowMs);
+    if (nextCart !== state.cart) {
+      dispatch({ type: 'SET_CART', payload: nextCart });
     }
-  }, [clock.nowMs, state.cart.items.length, state.cart.heldUntilMs, dispatch]);
+  }, [clock.nowMs, state.cart, dispatch]);
 
   // Simulated other-customer traffic toggle
   useEffect(() => {

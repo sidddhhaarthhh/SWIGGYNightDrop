@@ -1,4 +1,5 @@
 import { canOrderListing } from '../lib/validators.js';
+import { removePurchasedFromCart } from '../lib/cart.js';
 
 let orderSeq = 1;
 
@@ -61,11 +62,14 @@ export const orderRepo = {
       createdAtLocalTime: clockState.timeLabel,
     };
 
+    const nextCart = removePurchasedFromCart(state.cart, orderPayload.lines);
+
     dispatch({
       type: 'UPDATE_STATE',
       payload: {
         listings: updatedListings,
         orders: [newOrder, ...state.orders],
+        cart: nextCart,
       },
     });
     return newOrder;

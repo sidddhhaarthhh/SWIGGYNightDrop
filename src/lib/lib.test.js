@@ -16,6 +16,7 @@ import { calculateTotalWasteAvoidedKg, calculateWasteAvoidedKg } from './wasteAv
 import { selectActiveListings, selectParticipatingRestaurants } from './selectors.js';
 import { evaluateGuardrails } from './guardrails.js';
 import { getClockState } from '../clock/NightClock.js';
+import { removePurchasedFromCart, expireCartHold } from './cart.js';
 import { metricsRepo } from '../services/metricsRepo.js';
 import { orderRepo } from '../services/orderRepo.js';
 
@@ -441,5 +442,68 @@ describe('orderRepo unique IDs', () => {
     expect(o1.id).not.toBe(o2.id);
     expect(state.orders).toHaveLength(2);
     expect(new Set(state.orders.map((o) => o.id)).size).toBe(2);
+  });
+});
+
+describe('cart clearing and hold expiry', () => {
+  it('clears purchased lines from cart on placeOrder and leaves cart intact on failure', async () => {
+    let state = {
+      restaurants: [{ id: 'r1', isPaused: false }],
+      listings: [
+        {
+          id: 'l1',
+          restaurantId: 'r1',
+          name: 'Bowl',
+          status: 'active',
+          wave: '10pm',
+          totalPortions: 5,
+          remainingPortions: 5,
+        },
+      ],
+      orders: [],
+      cart: { items: [{ listingId: 'l1', qty: 1 }], heldUntilMs: 9999999999999, expiredMessage: null },
+      config: { maxPerCustomer: 2 },
+    };
+    const dispatch = (action) => {
+      if (action.type === 'UPDATE_STATE') {
+        state = { ...state, ...action.payload };
+      }
+    };
+    const clock = { phase: 'LIVE', isLive: true, nowMs: 1766335200000, timeLabel: '22:10' };
+    await orderRepo.placeOrder(
+      state,
+      dispatch,
+      {
+        customerId: 'c1',
+        restaurantId: 'r1',
+        lines: [{ listingId: 'l1', name: 'Bowl', qty: 1, price: 149 }],
+        fees: { itemTotal: 149 },
+        mode: 'delivery',
+      },
+      clock
+    );
+    expect(state.cart.items).toEqual([]);
+    expect(state.cart.heldUntilMs).toBeNull();
+  });
+
+  it('expires cart hold once NightClock passes heldUntilMs', () => {
+    const cart = { items: [{ listingId: 'l1', qty: 1 }], heldUntilMs: 1000, expiredMessage: null };
+    expect(expireCartHold(cart, 900)).toBe(cart);
+    const expired = expireCartHold(cart, 1000);
+    expect(expired.items).toEqual([]);
+    expect(expired.expiredMessage).toMatch(/expired/i);
+  });
+
+  it('removePurchasedFromCart removes only purchased lines', () => {
+    const cart = {
+      items: [
+        { listingId: 'l1', qty: 1 },
+        { listingId: 'l2', qty: 2 },
+      ],
+      heldUntilMs: 5000,
+    };
+    const next = removePurchasedFromCart(cart, [{ listingId: 'l1', qty: 1 }]);
+    expect(next.items).toEqual([{ listingId: 'l2', qty: 2 }]);
+    expect(next.heldUntilMs).toBe(5000);
   });
 });

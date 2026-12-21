@@ -128,10 +128,6 @@ export function CheckoutPage() {
         clock
       );
 
-      dispatch({
-        type: 'SET_CART',
-        payload: { items: [], heldUntilMs: null, expiredMessage: null },
-      });
       setSheetOpen(false);
       navigate(`/app/orders/${created.id}`, {
         replace: true,
