@@ -133,28 +133,54 @@ export function ReliabilityPage() {
           </div>
         ) : (
           <div className="space-y-2.5">
-            {summary?.guardrails.map((g) => (
-              <div
-                key={g.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs"
-              >
-                <div className="flex items-start gap-2">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-                  <div>
-                    <div className="font-bold text-zinc-900">
-                      {g.restaurantName ? `${g.restaurantName} · ` : ''}
-                      {g.rule}
-                    </div>
-                    <div className="text-zinc-600">
-                      {g.detail} → <strong>Action:</strong> {g.action}
+            {summary?.guardrails.map((g) => {
+              const isNeutral = g.status === 'insufficient_data' || g.severity === 'neutral';
+              const isCritical = g.severity === 'critical';
+              return (
+                <div
+                  key={g.id}
+                  className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 text-xs ${
+                    isNeutral
+                      ? 'border-zinc-200 bg-zinc-50'
+                      : isCritical
+                        ? 'border-red-200 bg-red-50/70'
+                        : 'border-amber-200 bg-amber-50/70'
+                  }`}
+                >
+                  <div className="flex items-start gap-2">
+                    <AlertTriangle
+                      className={`mt-0.5 h-4 w-4 shrink-0 ${
+                        isNeutral
+                          ? 'text-zinc-500'
+                          : isCritical
+                            ? 'text-red-600'
+                            : 'text-amber-600'
+                      }`}
+                    />
+                    <div>
+                      <div className="font-bold text-zinc-900">
+                        {g.restaurantName ? `${g.restaurantName} · ` : ''}
+                        {g.rule}
+                      </div>
+                      <div className="text-zinc-600">
+                        {g.detail} → <strong>Action:</strong> {g.action}
+                      </div>
                     </div>
                   </div>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                      isNeutral
+                        ? 'bg-zinc-200 text-zinc-700'
+                        : isCritical
+                          ? 'bg-red-200 text-red-900'
+                          : 'bg-amber-200 text-amber-900'
+                    }`}
+                  >
+                    {isNeutral ? 'Not enough data' : g.severity}
+                  </span>
                 </div>
-                <span className="rounded-full bg-amber-200 px-2.5 py-0.5 text-[10px] font-bold uppercase text-amber-900">
-                  {g.severity}
-                </span>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

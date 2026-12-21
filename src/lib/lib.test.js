@@ -284,16 +284,31 @@ describe('selectActiveListings', () => {
     expect(alerts.some((a) => a.id === 'gr-platform-margin')).toBe(contrib.platformContribution < 0);
   });
 
-  it('computes live restaurant cancellation rate from state orders in evaluateGuardrails', () => {
+  it('requires minimum 10 orders before triggering critical cancellation alert', () => {
     const restaurants = [{ id: 'r1', name: 'Test Kitchen', lateEveningOrderShare: 5, safetyComplaints24h: 0 }];
-    const orders = [
-      { id: 'o1', restaurantId: 'r1', status: 'delivered' },
+    // 1 rejected out of 1 -> Not enough data (no critical alert)
+    const smallOrders = [{ id: 'o1', restaurantId: 'r1', status: 'rejected' }];
+    const smallAlerts = evaluateGuardrails({ restaurants, listings: [], orders: smallOrders, terms: {} });
+    const sampleAlert = smallAlerts.find((a) => a.id === 'gr-cancel-sample-r1');
+    expect(sampleAlert).toBeDefined();
+    expect(sampleAlert.status).toBe('insufficient_data');
+    expect(smallAlerts.find((a) => a.id === 'gr-cancel-high-r1')).toBeUndefined();
+
+    // 10 orders with 2 rejected (20%) -> critical alert
+    const tenOrders = [
+      { id: 'o1', restaurantId: 'r1', status: 'rejected' },
       { id: 'o2', restaurantId: 'r1', status: 'rejected' },
+      ...Array.from({ length: 8 }, (_, i) => ({
+        id: `ok-${i}`,
+        restaurantId: 'r1',
+        status: 'delivered',
+      })),
     ];
-    const alerts = evaluateGuardrails({ restaurants, listings: [], orders, terms: {} });
+    const alerts = evaluateGuardrails({ restaurants, listings: [], orders: tenOrders, terms: {} });
     const cancelAlert = alerts.find((a) => a.id === 'gr-cancel-high-r1');
     expect(cancelAlert).toBeDefined();
-    expect(cancelAlert.detail).toContain('1/2 orders rejected');
+    expect(cancelAlert.severity).toBe('critical');
+    expect(cancelAlert.detail).toContain('2/10 orders rejected');
   });
 
   it('restores stock, flips sold_out back to active, and excludes rejected orders from metrics', async () => {

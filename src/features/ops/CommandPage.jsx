@@ -64,12 +64,15 @@ export function CommandPage() {
         <SimulatedBadge label="Simulated prototype" />
       </div>
 
-      {summary.guardrails.length > 0 && (
+      {summary.guardrails.filter((g) => g.status !== 'insufficient_data').length > 0 && (
         <div className="flex items-center justify-between rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
             <span>
-              <strong>{summary.guardrails.length} guardrail alert(s)</strong> active (illustrative thresholds).
+              <strong>
+                {summary.guardrails.filter((g) => g.status !== 'insufficient_data').length} guardrail alert(s)
+              </strong>{' '}
+              active (illustrative thresholds).
             </span>
           </div>
           <Link to="/ops/reliability" className="font-bold text-[#FC8019] hover:underline">
