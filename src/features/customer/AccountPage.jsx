@@ -1,6 +1,6 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Bell, LogOut, MapPin, User } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Bell, ChevronRight, Heart, LogOut, MapPin, User } from 'lucide-react';
 import { clearSession, getSession } from '../../auth/session.js';
 import { useAppStore } from '../../store/AppStoreContext.jsx';
 import { SimulatedBadge } from '../../components/SimulatedBadge.jsx';
@@ -14,13 +14,14 @@ export function AccountPage() {
   const isReminded = state.reminders.includes('next_drop');
 
   const handleLogout = () => {
-    clearSession();
-    navigate('/login');
+    // logout: true tells the route guard to go to the landing page, not /login.
+    clearSession({ logout: true });
+    navigate('/');
   };
 
   return (
-    <div className="space-y-4 p-4">
-      <div className="rounded-2xl bg-white p-4 shadow-2xs">
+    <div className="mx-auto max-w-3xl space-y-4 px-4 py-5 lg:py-8">
+      <div className="rounded-3xl bg-white p-5 ring-1 ring-zinc-200">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-full bg-orange-100 text-[#FC8019]">
@@ -39,7 +40,7 @@ export function AccountPage() {
         </div>
       </div>
 
-      <div className="rounded-2xl bg-white p-4 shadow-2xs">
+      <div className="rounded-3xl bg-white p-5 ring-1 ring-zinc-200">
         <h2 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-zinc-500">
           <MapPin className="h-3.5 w-3.5 text-[#FC8019]" />
           Saved Campus Addresses
@@ -53,7 +54,7 @@ export function AccountPage() {
         </ul>
       </div>
 
-      <div className="flex items-center justify-between rounded-2xl bg-white p-4 shadow-2xs">
+      <div className="flex items-center justify-between rounded-3xl bg-white p-5 ring-1 ring-zinc-200">
         <div className="flex items-center gap-2">
           <Bell className="h-4 w-4 text-[#FC8019]" />
           <div>
@@ -64,7 +65,9 @@ export function AccountPage() {
         <button
           type="button"
           onClick={() => dispatch({ type: 'TOGGLE_REMINDER', payload: 'next_drop' })}
-          className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
+          aria-pressed={isReminded}
+          aria-label="9:55 PM drop reminder"
+          className={`min-h-[44px] min-w-[64px] rounded-xl px-4 text-sm font-bold ${
             isReminded
               ? 'bg-emerald-100 text-emerald-800'
               : 'bg-zinc-100 text-zinc-700'
@@ -74,10 +77,26 @@ export function AccountPage() {
         </button>
       </div>
 
+      <Link
+        to="/app/saved"
+        className="flex min-h-[64px] items-center justify-between rounded-3xl bg-white p-5 ring-1 ring-zinc-200 hover:ring-[#FC8019]"
+      >
+        <span className="flex items-center gap-2">
+          <Heart className="h-4 w-4 text-[#FC8019]" />
+          <span>
+            <span className="block text-sm font-bold">Saved meals &amp; alerts</span>
+            <span className="block text-xs text-zinc-600">
+              {(state.saved?.listings || []).length} saved · {(state.saved?.restaurants || []).length} kitchens followed
+            </span>
+          </span>
+        </span>
+        <ChevronRight className="h-5 w-5 text-zinc-400" />
+      </Link>
+
       <button
         type="button"
         onClick={handleLogout}
-        className="flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-white py-3 text-xs font-bold text-red-600 hover:bg-red-50"
+        className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-white text-sm font-bold text-red-700 hover:bg-red-50"
       >
         <LogOut className="h-4 w-4" />
         Logout

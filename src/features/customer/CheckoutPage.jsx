@@ -38,14 +38,14 @@ export function CheckoutPage() {
 
   if (state.cart.items.length === 0) {
     return (
-      <div className="p-4">
+      <div className="mx-auto max-w-3xl px-4 py-5 lg:py-8">
         <EmptyState
           title="Nothing to check out"
           description="Add a Night Box from the menu first."
           action={
             <Link
               to="/app"
-              className="rounded-xl bg-[#FC8019] px-4 py-2 text-xs font-bold text-white"
+              className="rounded-xl bg-[#FC8019] px-4 py-2 text-xs font-bold text-night hover:bg-[#E66E0D]"
             >
               Browse Night Drop
             </Link>
@@ -140,7 +140,7 @@ export function CheckoutPage() {
   };
 
   return (
-    <div className="space-y-4 p-4">
+    <div className="mx-auto max-w-3xl space-y-4 px-4 py-5 lg:py-8">
       <div className="flex items-center gap-2">
         <button
           type="button"
@@ -149,7 +149,7 @@ export function CheckoutPage() {
         >
           <ArrowLeft className="h-4 w-4" />
         </button>
-        <h1 className="font-display text-lg font-extrabold">Checkout</h1>
+        <h1 className="font-display text-3xl font-extrabold">Checkout</h1>
       </div>
 
       {orderError && (
@@ -165,7 +165,7 @@ export function CheckoutPage() {
       )}
 
       {/* Fulfilment Mode */}
-      <div className="rounded-2xl bg-white p-4 shadow-2xs">
+      <div className="rounded-3xl bg-white p-5 ring-1 ring-zinc-200">
         <h2 className="text-xs font-bold uppercase tracking-wider text-zinc-500">
           Choose handover mode
         </h2>
@@ -219,7 +219,7 @@ export function CheckoutPage() {
       </div>
 
       {/* Bill summary */}
-      <div className="space-y-2 rounded-2xl bg-white p-4 text-xs shadow-2xs">
+      <div className="space-y-2 rounded-3xl bg-white p-5 text-sm ring-1 ring-zinc-200">
         <div className="flex items-center justify-between">
           <h2 className="font-bold uppercase tracking-wider text-zinc-500">
             Bill Details
@@ -252,7 +252,7 @@ export function CheckoutPage() {
           setPayError('');
           setSheetOpen(true);
         }}
-        className="w-full rounded-xl bg-[#FC8019] py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-[#E66E0D]"
+        className="w-full rounded-xl bg-[#FC8019] py-3.5 text-sm font-bold text-night shadow-md transition hover:bg-[#E66E0D]"
       >
         Pay ₹{grandTotal}
       </button>

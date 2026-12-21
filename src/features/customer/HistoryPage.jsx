@@ -14,7 +14,7 @@ export function HistoryPage() {
 
   if (myOrders.length === 0) {
     return (
-      <div className="p-4">
+      <div className="mx-auto max-w-3xl px-4 py-5 lg:py-8">
         <EmptyState
           icon={Receipt}
           title="No Night Drop orders yet"
@@ -22,7 +22,7 @@ export function HistoryPage() {
           action={
             <Link
               to="/app"
-              className="rounded-xl bg-[#FC8019] px-4 py-2 text-xs font-bold text-white"
+              className="inline-flex min-h-[44px] items-center rounded-xl bg-[#FC8019] px-5 text-sm font-bold text-night hover:bg-[#E66E0D]"
             >
               Explore Night Drop
             </Link>
@@ -33,8 +33,8 @@ export function HistoryPage() {
   }
 
   return (
-    <div className="space-y-3 p-4">
-      <h1 className="font-display text-lg font-extrabold text-[#1B1B1F]">
+    <div className="mx-auto max-w-3xl space-y-3 px-4 py-5 lg:py-8">
+      <h1 className="font-display text-3xl font-extrabold text-night">
         Your Orders
       </h1>
       {myOrders.map((order) => {
@@ -45,7 +45,7 @@ export function HistoryPage() {
         return (
           <div
             key={order.id}
-            className="rounded-2xl border border-zinc-100 bg-white p-4 shadow-2xs"
+            className="rounded-3xl bg-white p-5 ring-1 ring-zinc-200"
           >
             <div className="flex items-start justify-between">
               <div>
@@ -62,7 +62,7 @@ export function HistoryPage() {
                     ? 'bg-red-50 text-red-700'
                     : order.status === 'delivered'
                       ? 'bg-emerald-50 text-emerald-700'
-                      : 'bg-orange-50 text-[#FC8019]'
+                      : 'bg-orange-wash text-orange-ink'
                 }`}
               >
                 {order.status.replace(/_/g, ' ')}
@@ -74,20 +74,20 @@ export function HistoryPage() {
             </div>
 
             <div className="mt-3 flex items-center justify-between border-t border-zinc-100 pt-2.5">
-              <span className="text-xs font-extrabold">
+              <span className="tabular text-base font-extrabold">
                 ₹{order.fees?.grandTotal}
               </span>
               <div className="flex gap-2">
                 <Link
                   to={`/app/orders/${order.id}`}
-                  className="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
+                  className="inline-flex min-h-[44px] items-center rounded-xl border border-zinc-200 px-4 text-sm font-semibold text-zinc-800 hover:bg-zinc-50"
                 >
                   {isActive ? 'Track live' : 'View'}
                 </Link>
                 {firstListingId && (
                   <Link
                     to={`/app/listing/${firstListingId}`}
-                    className="inline-flex items-center gap-1 rounded-lg bg-orange-50 px-3 py-1.5 text-xs font-bold text-[#FC8019] hover:bg-orange-100"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-orange-wash px-4 text-sm font-bold text-orange-ink hover:bg-orange-100"
                   >
                     <RotateCw className="h-3 w-3" />
                     Next drop

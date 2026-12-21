@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { CheckCircle2, Clock, KeyRound, PackageCheck, XCircle } from 'lucide-react';
 import { useAppStore } from '../../store/AppStoreContext.jsx';
@@ -34,7 +34,10 @@ export function TrackingPage() {
     return () => clearTimeout(timer);
   }, [order, id]);
 
-  // Optional auto-progress demo toggle
+  const latestRef = useRef({ state, dispatch, clock });
+  latestRef.current = { state, dispatch, clock };
+
+  // Optional auto-progress demo toggle (use ref so 1s NightClock ticks don't reset the 3.5s timer)
   useEffect(() => {
     if (!state.demoSettings.autoProgressOrders || !order) return;
     if (order.status === 'delivered' || order.status === 'rejected') return;
@@ -43,10 +46,11 @@ export function TrackingPage() {
     if (idx < 0 || idx >= STEPS.length - 1) return;
 
     const timer = setTimeout(() => {
-      orderRepo.updateStatus(state, dispatch, order.id, STEPS[idx + 1].key, clock);
+      const { state: s, dispatch: d, clock: c } = latestRef.current;
+      orderRepo.updateStatus(s, d, order.id, STEPS[idx + 1].key, c);
     }, 3500);
     return () => clearTimeout(timer);
-  }, [state.demoSettings.autoProgressOrders, order, state, dispatch, clock]);
+  }, [state.demoSettings.autoProgressOrders, order?.id, order?.status]);
 
   if (!order) {
     if (!timedOut) {
@@ -60,14 +64,14 @@ export function TrackingPage() {
       );
     }
     return (
-      <div className="p-4">
+      <div className="mx-auto max-w-3xl px-4 py-5 lg:py-8">
         <EmptyState
           title="Order not found"
           description="We could not locate this order ID. Check your recent orders list."
           action={
             <Link
               to="/app/orders"
-              className="rounded-xl bg-[#FC8019] px-4 py-2 text-xs font-bold text-white"
+              className="rounded-xl bg-[#FC8019] px-4 py-2 text-xs font-bold text-night hover:bg-[#E66E0D]"
             >
               View orders
             </Link>
@@ -82,11 +86,11 @@ export function TrackingPage() {
   const currentStep = STEPS[currentIdx] || STEPS[0];
 
   return (
-    <div className="space-y-4 p-4">
+    <div className="mx-auto max-w-3xl space-y-4 px-4 py-5 lg:py-8">
       {/* Large status hero */}
       <div
         className={`rounded-2xl p-5 text-white shadow-md ${
-          isRejected ? 'bg-red-700' : 'bg-[#1B1B1F]'
+          isRejected ? 'bg-red-700' : 'bg-night'
         }`}
       >
         <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-300">
@@ -116,7 +120,7 @@ export function TrackingPage() {
 
       {/* Vertical status timeline */}
       {!isRejected ? (
-        <div className="rounded-2xl bg-white p-4 shadow-2xs">
+        <div className="rounded-3xl bg-white p-5 ring-1 ring-zinc-200">
           <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-zinc-500">
             Live Status Timeline
           </h2>
@@ -177,7 +181,7 @@ export function TrackingPage() {
       )}
 
       {/* Order items */}
-      <div className="rounded-2xl bg-white p-4 text-xs shadow-2xs">
+      <div className="rounded-3xl bg-white p-5 text-sm ring-1 ring-zinc-200">
         <div className="flex items-center gap-1.5 font-bold text-[#1B1B1F]">
           <PackageCheck className="h-4 w-4 text-[#FC8019]" />
           <span>Order Summary</span>

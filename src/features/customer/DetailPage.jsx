@@ -15,12 +15,15 @@ import { FoodImage } from '../../components/FoodImage.jsx';
 import { calculateSavings } from '../../lib/pricing.js';
 import { canOrderListing } from '../../lib/validators.js';
 import { EmptyState } from '../../components/EmptyState.jsx';
+import { SaveButton } from '../../components/SaveButton.jsx';
 
 export function DetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { state, dispatch, clock } = useAppStore();
   const [feedback, setFeedback] = useState('');
+  // Declared before any early return so hook order never changes between renders.
+  const [capError, setCapError] = useState('');
 
   const listing = state.listings.find((l) => l.id === id);
   const restaurant = state.restaurants.find((r) => r.id === listing?.restaurantId);
@@ -34,7 +37,7 @@ export function DetailPage() {
           action={
             <Link
               to="/app"
-              className="rounded-xl bg-[#FC8019] px-4 py-2 text-xs font-bold text-white"
+              className="inline-flex min-h-[44px] items-center rounded-xl bg-[#FC8019] px-5 text-sm font-bold text-night hover:bg-[#E66E0D]"
             >
               Back to Night Drop
             </Link>
@@ -70,8 +73,6 @@ export function DetailPage() {
     restaurant,
   });
 
-  const [capError, setCapError] = useState('');
-
   const otherDishes = state.listings.filter(
     (l) =>
       l.restaurantId === listing.restaurantId &&
@@ -81,7 +82,8 @@ export function DetailPage() {
 
   const handleAddToCart = () => {
     if (atCap) {
-      setCapError(`Maximum ${maxPerCustomer} portions per meal allowed.`);
+      // The button reads "View or Checkout" at the cap, so take the customer to the cart.
+      navigate('/app/cart');
       return;
     }
     if (!check.ok) {
@@ -109,8 +111,9 @@ export function DetailPage() {
   };
 
   return (
-    <div className="pb-6">
-      <div className="relative h-52 bg-zinc-900">
+    <div className="mx-auto max-w-6xl pb-6 lg:px-8 lg:py-8">
+      <div className="lg:grid lg:grid-cols-[1.05fr_1fr] lg:items-start lg:gap-8">
+      <div className="relative h-60 bg-zinc-900 sm:h-72 lg:sticky lg:top-24 lg:h-[520px] lg:overflow-hidden lg:rounded-3xl">
         <FoodImage
           src={listing.image}
           dishName={listing.name}
@@ -125,21 +128,22 @@ export function DetailPage() {
         >
           <ArrowLeft className="h-4 w-4" />
         </button>
-        <div className="absolute bottom-3 left-3 rounded-lg bg-[#FC8019] px-2.5 py-1 text-xs font-extrabold text-white">
+        <SaveButton kind="listings" id={listing.id} label={listing.name} className="absolute right-3 top-3" />
+        <div className="absolute bottom-3 left-3 rounded-lg bg-[#FC8019] px-3 py-1.5 text-sm font-extrabold text-night">
           Save ₹{saveAmount} ({savePct}% off)
         </div>
       </div>
 
-      <div className="space-y-4 p-4">
-        <div className="rounded-2xl bg-white p-4 shadow-2xs">
+      <div className="space-y-4 p-4 lg:p-0">
+        <div className="rounded-3xl bg-white p-5 ring-1 ring-zinc-200">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-start gap-2">
               <VegBadge isVeg={listing.isVeg} className="mt-1" />
               <div>
-                <h1 className="font-display text-lg font-extrabold text-[#1B1B1F]">
+                <h1 className="font-display text-2xl font-extrabold text-night lg:text-3xl">
                   {listing.name}
                 </h1>
-                <p className="text-xs text-zinc-500">
+                <p className="text-sm text-zinc-600">
                   {restaurant?.name} · {listing.category}
                 </p>
               </div>
@@ -152,7 +156,7 @@ export function DetailPage() {
 
           <div className="mt-3 flex items-baseline justify-between border-t border-zinc-100 pt-3">
             <div className="flex items-baseline gap-2">
-              <span className="font-display text-2xl font-extrabold text-[#1B1B1F]">
+              <span className="tabular font-display text-3xl font-extrabold text-night">
                 ₹{listing.nightDropPrice}
               </span>
               <span className="text-sm font-medium text-zinc-600 line-through">
@@ -181,6 +185,13 @@ export function DetailPage() {
             </span>
           </div>
 
+          <div className="mt-3 flex flex-wrap gap-2">
+            <SaveButton kind="listings" id={listing.id} label={listing.name} variant="pill" />
+            {restaurant && (
+              <SaveButton kind="restaurants" id={restaurant.id} label={restaurant.name} variant="pill" />
+            )}
+          </div>
+
           {feedback && (
             <div className="mt-3 rounded-xl bg-orange-50 px-3 py-2 text-xs font-semibold text-orange-900">
               {feedback}
@@ -203,10 +214,10 @@ export function DetailPage() {
                 <button
                   type="button"
                   onClick={handleAddToCart}
-                  className={`min-h-[44px] w-full rounded-xl py-3 text-sm font-bold text-white transition ${
+                  className={`min-h-[52px] w-full rounded-xl py-3 text-base font-bold transition ${
                     atCap
-                      ? 'bg-zinc-700 hover:bg-zinc-800'
-                      : 'bg-[#FC8019] hover:bg-[#E66E0D]'
+                      ? 'bg-zinc-700 text-white hover:bg-zinc-800'
+                      : 'bg-[#FC8019] text-night hover:bg-[#E66E0D]'
                   }`}
                 >
                   {atCap
@@ -237,7 +248,7 @@ export function DetailPage() {
         </div>
 
         {/* Ingredients, Allergens & Safety Declaration */}
-        <div className="space-y-3 rounded-2xl bg-white p-4 shadow-2xs">
+        <div className="space-y-3 rounded-3xl bg-white p-5 ring-1 ring-zinc-200">
           <div>
             <h2 className="text-xs font-bold uppercase tracking-wider text-zinc-500">
               Ingredients used
@@ -277,7 +288,7 @@ export function DetailPage() {
 
         {/* Restaurant other dishes */}
         {otherDishes.length > 0 && (
-          <div className="rounded-2xl bg-white p-4 shadow-2xs">
+          <div className="rounded-3xl bg-white p-5 ring-1 ring-zinc-200">
             <h2 className="font-display text-sm font-bold text-[#1B1B1F]">
               More from {restaurant?.name}
             </h2>
@@ -298,12 +309,13 @@ export function DetailPage() {
                       </div>
                     </div>
                   </div>
-                  <span className="text-xs font-semibold text-[#FC8019]">View</span>
+                  <span className="text-xs font-semibold text-orange-ink">View</span>
                 </Link>
               ))}
             </div>
           </div>
         )}
+      </div>
       </div>
     </div>
   );

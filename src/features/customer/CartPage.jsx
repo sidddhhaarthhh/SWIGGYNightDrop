@@ -36,7 +36,7 @@ export function CartPage() {
 
   if (state.cart.items.length === 0) {
     return (
-      <div className="space-y-4 p-4">
+      <div className="mx-auto max-w-3xl space-y-4 px-4 py-5 lg:py-8">
         {state.cart.expiredMessage && (
           <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
@@ -50,7 +50,7 @@ export function CartPage() {
           action={
             <Link
               to="/app"
-              className="rounded-xl bg-[#FC8019] px-5 py-2.5 text-xs font-bold text-white"
+              className="inline-flex min-h-[44px] items-center rounded-xl bg-[#FC8019] px-5 text-sm font-bold text-night hover:bg-[#E66E0D]"
             >
               Browse Night Drop
             </Link>
@@ -81,8 +81,9 @@ export function CartPage() {
   );
 
   return (
-    <div className="space-y-4 p-4">
-      <div className="flex items-center justify-between rounded-xl bg-[#1B1B1F] px-3.5 py-2.5 text-xs text-white">
+    <div className="mx-auto max-w-3xl space-y-4 px-4 py-5 lg:py-8">
+      <h1 className="font-display text-3xl font-extrabold">Your cart</h1>
+      <div className="flex items-center justify-between rounded-xl bg-night px-3.5 py-2.5 text-xs text-white">
         <span className="flex items-center gap-1.5 font-medium">
           <Clock className="h-4 w-4 text-[#FC8019]" />
           Stock held for you
@@ -99,7 +100,7 @@ export function CartPage() {
           return (
             <div
               key={listingId}
-              className="rounded-2xl border border-zinc-100 bg-white p-3.5 shadow-2xs"
+              className="rounded-3xl bg-white p-4 ring-1 ring-zinc-200"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-2">
@@ -147,7 +148,7 @@ export function CartPage() {
         })}
       </div>
 
-      <div className="rounded-2xl bg-white p-4 shadow-2xs">
+      <div className="rounded-3xl bg-white p-5 ring-1 ring-zinc-200">
         <div className="flex items-center justify-between text-sm font-bold">
           <span>Item Total</span>
           <span>₹{itemTotal}</span>
@@ -160,7 +161,7 @@ export function CartPage() {
           type="button"
           disabled={!allAvailable}
           onClick={() => navigate('/app/checkout')}
-          className="mt-4 w-full rounded-xl bg-[#FC8019] py-3 text-sm font-bold text-white transition hover:bg-[#E66E0D] disabled:bg-zinc-300"
+          className="mt-4 min-h-[52px] w-full rounded-xl bg-[#FC8019] py-3 text-base font-bold text-night transition hover:bg-[#E66E0D] disabled:bg-zinc-300"
         >
           {allAvailable ? 'Proceed to Checkout' : 'Remove unavailable items to continue'}
         </button>

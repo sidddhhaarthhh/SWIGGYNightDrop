@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, X } from 'lucide-react';
 import { useAppStore } from '../../store/AppStoreContext.jsx';
@@ -10,7 +10,12 @@ const CATEGORIES = ['All', 'Rice Bowls', 'Rolls', 'Wraps', 'Pasta', 'Snacks', 'D
 export function BrowsePage() {
   const { state, clock } = useAppStore();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(() => searchParams.get('q') || '');
+  const urlQuery = searchParams.get('q') || '';
+  // The laptop header search sends ?q=; keep the box in step with it.
+  useEffect(() => {
+    setQuery(urlQuery);
+  }, [urlQuery]);
   const [vegFilter, setVegFilter] = useState('all'); // all | veg | nonveg
   const [under150, setUnder150] = useState(false);
   const [nearest, setNearest] = useState(false);
@@ -73,12 +78,13 @@ export function BrowsePage() {
     setNearest(false);
     setRating4Plus(false);
     setCategory('All');
-    if (restaurantFilter) setSearchParams({});
+    if (restaurantFilter || urlQuery) setSearchParams({});
   };
 
   return (
-    <div className="space-y-3 p-4">
-      <div className="flex items-center gap-2 rounded-2xl border border-zinc-200 bg-white px-3.5 py-2.5 shadow-2xs">
+    <div className="mx-auto max-w-7xl space-y-4 px-4 py-5 lg:px-8 lg:py-8">
+      <h1 className="font-display text-3xl font-extrabold">Find a Night Box</h1>
+      <div className="flex min-h-[52px] items-center gap-2 rounded-2xl bg-white px-4 ring-1 ring-zinc-200 focus-within:ring-2 focus-within:ring-[#FC8019] lg:max-w-xl">
         <Search className="h-4 w-4 text-zinc-400" />
         <input
           type="text"
@@ -91,8 +97,16 @@ export function BrowsePage() {
         {query && (
           <button
             type="button"
-            onClick={() => setQuery('')}
-            className="text-zinc-400 hover:text-zinc-700"
+            onClick={() => {
+              setQuery('');
+              if (urlQuery) {
+                const next = new URLSearchParams(searchParams);
+                next.delete('q');
+                setSearchParams(next);
+              }
+            }}
+            aria-label="Clear search"
+            className="flex h-10 w-10 items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-800"
           >
             <X className="h-4 w-4" />
           </button>
@@ -100,13 +114,13 @@ export function BrowsePage() {
       </div>
 
       {/* Filter chips */}
-      <div className="flex gap-2 overflow-x-auto pb-1 text-xs">
+      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 text-sm lg:mx-0 lg:flex-wrap lg:px-0">
         <button
           type="button"
           onClick={() => setVegFilter(vegFilter === 'veg' ? 'all' : 'veg')}
-          className={`min-h-[44px] shrink-0 rounded-full border px-3.5 py-2 font-semibold ${
+          className={`min-h-[44px] shrink-0 rounded-full border-[1.5px] px-4 font-semibold ${
             vegFilter === 'veg'
-              ? 'border-[#1BA672] bg-emerald-50 text-[#1BA672]'
+              ? 'border-[#1BA672] bg-emerald-50 text-[#12805A]'
               : 'border-zinc-200 bg-white text-zinc-700'
           }`}
         >
@@ -115,9 +129,9 @@ export function BrowsePage() {
         <button
           type="button"
           onClick={() => setVegFilter(vegFilter === 'nonveg' ? 'all' : 'nonveg')}
-          className={`min-h-[44px] shrink-0 rounded-full border px-3.5 py-2 font-semibold ${
+          className={`min-h-[44px] shrink-0 rounded-full border-[1.5px] px-4 font-semibold ${
             vegFilter === 'nonveg'
-              ? 'border-[#E43B4F] bg-rose-50 text-[#E43B4F]'
+              ? 'border-[#E43B4F] bg-rose-50 text-[#C02238]'
               : 'border-zinc-200 bg-white text-zinc-700'
           }`}
         >
@@ -126,9 +140,9 @@ export function BrowsePage() {
         <button
           type="button"
           onClick={() => setUnder150(!under150)}
-          className={`min-h-[44px] shrink-0 rounded-full border px-3.5 py-2 font-semibold ${
+          className={`min-h-[44px] shrink-0 rounded-full border-[1.5px] px-4 font-semibold ${
             under150
-              ? 'border-[#FC8019] bg-orange-50 text-[#FC8019]'
+              ? 'border-[#FC8019] bg-orange-wash text-orange-ink'
               : 'border-zinc-200 bg-white text-zinc-700'
           }`}
         >
@@ -137,9 +151,9 @@ export function BrowsePage() {
         <button
           type="button"
           onClick={() => setNearest(!nearest)}
-          className={`min-h-[44px] shrink-0 rounded-full border px-3.5 py-2 font-semibold ${
+          className={`min-h-[44px] shrink-0 rounded-full border-[1.5px] px-4 font-semibold ${
             nearest
-              ? 'border-[#FC8019] bg-orange-50 text-[#FC8019]'
+              ? 'border-[#FC8019] bg-orange-wash text-orange-ink'
               : 'border-zinc-200 bg-white text-zinc-700'
           }`}
         >
@@ -148,9 +162,9 @@ export function BrowsePage() {
         <button
           type="button"
           onClick={() => setRating4Plus(!rating4Plus)}
-          className={`min-h-[44px] shrink-0 rounded-full border px-3.5 py-2 font-semibold ${
+          className={`min-h-[44px] shrink-0 rounded-full border-[1.5px] px-4 font-semibold ${
             rating4Plus
-              ? 'border-[#FC8019] bg-orange-50 text-[#FC8019]'
+              ? 'border-[#FC8019] bg-orange-wash text-orange-ink'
               : 'border-zinc-200 bg-white text-zinc-700'
           }`}
         >
@@ -159,15 +173,16 @@ export function BrowsePage() {
       </div>
 
       {/* Category chips */}
-      <div className="flex gap-1.5 overflow-x-auto pb-1 text-xs">
+      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 text-sm lg:mx-0 lg:flex-wrap lg:px-0">
         {CATEGORIES.map((cat) => (
           <button
             key={cat}
             type="button"
             onClick={() => setCategory(cat)}
-            className={`shrink-0 rounded-lg px-2.5 py-1 font-medium ${
+            aria-pressed={category === cat}
+            className={`min-h-[40px] shrink-0 rounded-xl px-3.5 font-semibold ${
               category === cat
-                ? 'bg-[#1B1B1F] text-white'
+                ? 'bg-night text-white'
                 : 'bg-zinc-200/70 text-zinc-700 hover:bg-zinc-200'
             }`}
           >
@@ -177,7 +192,7 @@ export function BrowsePage() {
       </div>
 
       {restaurantFilter && (
-        <div className="flex items-center justify-between rounded-xl bg-orange-50 px-3 py-2 text-xs text-orange-900">
+        <div className="flex items-center justify-between rounded-xl bg-orange-wash px-4 py-2 text-sm text-orange-900">
           <span>
             Showing kitchen:{' '}
             <strong>{restaurantMap.get(restaurantFilter)?.name}</strong>
@@ -185,7 +200,7 @@ export function BrowsePage() {
           <button
             type="button"
             onClick={() => setSearchParams({})}
-            className="font-bold text-[#FC8019] hover:underline"
+            className="min-h-[40px] font-bold text-orange-ink hover:underline"
           >
             Show all
           </button>
@@ -200,14 +215,14 @@ export function BrowsePage() {
             <button
               type="button"
               onClick={clearAll}
-              className="rounded-xl bg-[#FC8019] px-4 py-2 text-xs font-bold text-white"
+              className="min-h-[44px] rounded-xl bg-[#FC8019] px-5 text-sm font-bold text-night hover:bg-[#E66E0D]"
             >
               Reset filters
             </button>
           }
         />
       ) : (
-        <div className="space-y-3.5">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {filtered.map((listing) => (
             <ListingCard
               key={listing.id}
