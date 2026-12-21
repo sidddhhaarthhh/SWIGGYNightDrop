@@ -1,5 +1,5 @@
-import React, { useEffect } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { CheckCircle2, Clock, KeyRound, PackageCheck, XCircle } from 'lucide-react';
 import { useAppStore } from '../../store/AppStoreContext.jsx';
 import { orderRepo } from '../../services/orderRepo.js';
@@ -16,10 +16,23 @@ const STEPS = [
 
 export function TrackingPage() {
   const { id } = useParams();
+  const location = useLocation();
   const { state, dispatch, clock } = useAppStore();
+  const [timedOut, setTimedOut] = useState(false);
 
-  const order = state.orders.find((o) => o.id === id);
+  const order =
+    state.orders.find((o) => o.id === id) ||
+    (location.state?.newOrder?.id === id ? location.state.newOrder : null);
   const restaurant = state.restaurants.find((r) => r.id === order?.restaurantId);
+
+  useEffect(() => {
+    if (order) {
+      setTimedOut(false);
+      return;
+    }
+    const timer = setTimeout(() => setTimedOut(true), 2000);
+    return () => clearTimeout(timer);
+  }, [order, id]);
 
   // Optional auto-progress demo toggle
   useEffect(() => {
@@ -36,16 +49,27 @@ export function TrackingPage() {
   }, [state.demoSettings.autoProgressOrders, order, state, dispatch, clock]);
 
   if (!order) {
+    if (!timedOut) {
+      return (
+        <div className="p-6 text-center">
+          <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-[#FC8019] border-t-transparent" />
+          <p className="mt-3 text-xs font-semibold text-zinc-600">
+            Confirming your Night Drop order...
+          </p>
+        </div>
+      );
+    }
     return (
       <div className="p-4">
         <EmptyState
           title="Order not found"
+          description="We could not locate this order ID. Check your recent orders list."
           action={
             <Link
               to="/app/orders"
               className="rounded-xl bg-[#FC8019] px-4 py-2 text-xs font-bold text-white"
             >
-              View Orders
+              View orders
             </Link>
           }
         />

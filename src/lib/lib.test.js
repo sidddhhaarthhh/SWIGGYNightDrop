@@ -403,3 +403,43 @@ describe('NightClock nightly schedule', () => {
     expect(atTime('2026-12-22T04:00:00').phase).toBe('PRE_DROP');
   });
 });
+
+describe('orderRepo unique IDs', () => {
+  it('generates two distinct order IDs when placing two orders quickly', async () => {
+    let state = {
+      restaurants: [{ id: 'r1', isPaused: false }],
+      listings: [
+        {
+          id: 'l1',
+          restaurantId: 'r1',
+          name: 'Bowl',
+          status: 'active',
+          wave: '10pm',
+          totalPortions: 5,
+          remainingPortions: 5,
+        },
+      ],
+      orders: [],
+      config: { maxPerCustomer: 2 },
+    };
+    const dispatch = (action) => {
+      if (action.type === 'UPDATE_STATE') {
+        state = { ...state, ...action.payload };
+      }
+    };
+    const clock = { phase: 'LIVE', isLive: true, nowMs: 1766335200000, timeLabel: '22:10' };
+    const payload = {
+      customerId: 'c1',
+      restaurantId: 'r1',
+      lines: [{ listingId: 'l1', name: 'Bowl', qty: 1, price: 149 }],
+      fees: { itemTotal: 149 },
+      mode: 'delivery',
+    };
+
+    const o1 = await orderRepo.placeOrder(state, dispatch, payload, clock);
+    const o2 = await orderRepo.placeOrder(state, dispatch, payload, clock);
+    expect(o1.id).not.toBe(o2.id);
+    expect(state.orders).toHaveLength(2);
+    expect(new Set(state.orders.map((o) => o.id)).size).toBe(2);
+  });
+});

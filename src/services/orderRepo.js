@@ -1,5 +1,13 @@
 import { canOrderListing } from '../lib/validators.js';
 
+let orderSeq = 1;
+
+export function generateOrderId(nowMs = 0) {
+  const tsPart = String(nowMs || 0).slice(-4).padStart(4, '0');
+  const seqPart = String(orderSeq++).padStart(2, '0');
+  return `ord-${tsPart}${seqPart}`;
+}
+
 export const orderRepo = {
   async getAll(state) {
     return state.orders;
@@ -42,8 +50,10 @@ export const orderRepo = {
       };
     });
 
+    // Generate order ID once before dispatching so reducer remains pure
+    const orderId = generateOrderId(clockState.nowMs);
     const newOrder = {
-      id: `ord-${Date.now().toString().slice(-5)}`,
+      id: orderId,
       ...orderPayload,
       status: 'placed',
       statusTimestamps: { placed: new Date(clockState.nowMs).toISOString() },

@@ -133,7 +133,10 @@ export function CheckoutPage() {
         payload: { items: [], heldUntilMs: null, expiredMessage: null },
       });
       setSheetOpen(false);
-      navigate(`/app/orders/${created.id}`, { replace: true });
+      navigate(`/app/orders/${created.id}`, {
+        replace: true,
+        state: { newOrder: created },
+      });
     } catch (err) {
       setSheetOpen(false);
       setOrderError(err.message || 'Could not place order.');
